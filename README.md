@@ -1,5 +1,7 @@
 # AvioWeave Terrain
 
+[![AvioWeave Terrain: from maps to flyable terrain. Three stacked layers of a river valley with an airstrip: an aerial photo, a flat material map and a rendered landscape at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
+
 Turns free USDA NAIP aerial imagery and open map data into small **material** maps and a low-resolution **color tint**
 for browser flight sims, for any US county. Part of the AvioWeave family; the first consumer is
 [AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) ([live demo](https://lewismoten.github.io/avioweave-sim/)).
