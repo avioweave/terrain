@@ -1,0 +1,100 @@
+# AvioWeave Terrain
+
+Turns free USDA NAIP aerial imagery and open map data into small **material** maps and a low-resolution **color tint**
+for browser flight sims, for any US county. Part of the AvioWeave family; the first consumer is
+[AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) ([live demo](https://lewismoten.github.io/avioweave-sim/)).
+
+Instead of shipping aerial photos, each 1 m ground cell is classified into one of 12 materials using NAIP's 4 bands
+(red, green, blue and near-infrared), OpenStreetMap roads/buildings/water, and NLCD land cover. The result is a
+palette-indexed image (1 byte per pixel) that a terrain shader can draw with small seamless textures, plus a 4-8 m color
+tint for real-world variety. That is tens of MB for a whole county instead of hundreds, and it does not show anyone's
+house the way an aerial photo does.
+
+![Airport hangars and runway: NAIP photo (left) and the fused material map (right)](docs/pilot/airport_photo_vs_material.png)
+
+## Status: pilot (v0.1.0)
+
+Rule-based classifier, run on single boxes (1-4 km2). No trained model and no tile cutting yet. The example boxes are in
+Warren County, Virginia (`configs/*.example.json`); nothing else in the code is specific to a place. The numbers below
+come from [docs/PILOT.md](docs/PILOT.md) and are checked against OSM only, not against field ground truth.
+
+| Material | How well it works |
+|---|---|
+| grass / forest / crop field | Good. NDVI plus texture and an NLCD prior; where NLCD decides, edges follow its 30 m cells. |
+| roads, buildings | Only as good as OSM. From the image alone, roofs and pavement can't be told apart: downtown OSM building pixels came out 46% "asphalt lot" and 37% "concrete". |
+| water | Weak for small water. Open, unshaded ponds: ~41-48% of OSM water pixels found (airport box). Shaded streams and culverts downtown: ~0-2%. |
+| shadows in forest | Dark canopy gaps still show as gray "asphalt lot" blobs (about a dozen per 500 m crop). |
+
+| Material map, downtown (no photo) | Material map, forested rural box (no photo) |
+|---|---|
+| ![Downtown material map](docs/pilot/downtown_material.png) | ![Forested rural material map](docs/pilot/rural_forest_material.png) |
+
+## Quick start
+
+Python 3 (tested on 3.14), CPU only.
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/python -m unittest discover -s tests            # offline checks, no network
+.venv/bin/python -m avt.pipeline configs/front_royal_airport.example.json
+```
+
+The 1 km airport box downloads a ~35 MB NAIP crop (range reads, not whole files) plus OSM and NLCD extracts into
+`data/`, and took under a minute on a desktop CPU. Outputs go to `out/`. Both folders are git-ignored.
+
+For your own area, copy an example config and set `name`, `lat`, `lon`, `size_m` (or `"bbox": [west, south, east,
+north]`) and `county_km2` (used only for the county size estimate). Open `out/<name>_preview.html` to slide the
+material map over the photo. Keep the photo files local; they are inspection aids, not deliverables.
+
+## Outputs and sizes
+
+Per box, in `out/`:
+
+| File | What it is | Downtown, 4.24 km2 | County estimate (560 km2) |
+|---|---|---|---|
+| `<name>_material_1m.png` | palette PNG, 1 byte/px, 12 classes | 472 KB | 62 MB (busiest box; rural boxes give 18-24 MB) |
+| `<name>_material_2m.png` | same at 2 m (majority of 2x2) | 184 KB | 24 MB (rural 7-10 MB) |
+| `<name>_tint_4m.webp` | color tint, 4 m, q70 | 74 KB | 9.7 MB (rural 5-7 MB) |
+| `<name>_tint_8m.webp` | color tint, 8 m, q70 | 20 KB | 2.7 MB (rural 1.3-1.8 MB) |
+| `<name>.report.json`, `<name>_sizes.json` | areas, OSM check, sizes | | |
+| `<name>_preview.html`, `_photo_1m.jpg`, `_material_color_1m.png` | local preview only | | |
+
+Likely county-wide range for a mostly rural county: 1 m PNG 20-30 MB, 2 m PNG 8-12 MB, 4 m WebP 7-9 MB, 8 m WebP ~2 MB.
+
+Materials, in palette index order: shadow/unknown, grass/lawn, forest canopy, crop/field, bare soil, water, asphalt
+road, asphalt lot, concrete, dark roof, light roof, gravel (`avt/classify.py`).
+
+## Data sources and licenses
+
+Details, item ids and checksums: [docs/DATA.md](docs/DATA.md). Nothing downloaded is committed.
+
+| Source | Used for | License |
+|---|---|---|
+| USDA NAIP, 4-band | the imagery that gets classified | Public domain (USDA Farm Service Agency). The code reads it from Microsoft Planetary Computer's `naip` collection, whose metadata says "proprietary"; that is Planetary Computer's generic label, not a USDA restriction. |
+| OpenStreetMap via Overpass | roads, buildings, parking, water, woods | ODbL. Map data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Material maps built with OSM are derived data and must carry this credit. |
+| NLCD 2021 Land Cover (MRLC) | weak forest / crop prior | Public domain (USGS / MRLC) |
+
+Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many boxes.
+
+## Privacy
+
+Public files in this repo show aerial photos only of non-residential ground (forest, fields, the airport). Town and
+rural examples are published as material maps only. Please keep to that if you contribute screenshots.
+
+## Layout
+
+```
+avt/fetch.py      NAIP crop via Planetary Computer STAC + COG range reads
+avt/vector.py     OSM (Overpass) and NLCD rasters on the NAIP grid
+avt/classify.py   12-class rules, water cue, majority filter, mode downsample
+avt/render.py     palette PNGs, tint WebPs, preview page, sizes.json
+avt/pipeline.py   one box end to end + OSM check
+scripts/          stats.py (feature percentiles), view.py (side-by-side crops into out/)
+configs/          example boxes (Warren County, VA)
+tests/            offline unit tests
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). The data licenses above apply to anything you build from the data.
