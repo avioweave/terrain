@@ -1,6 +1,6 @@
 # Map package layer `rail` (track graph), format 1
 
-Optional layer for the AvioWeave map package ([FORMAT.md](FORMAT.md) on the map-package branch). Written by
+Optional layer for the AvioWeave map package (docs/FORMAT.md, written with the map-package writer). Written by
 `python -m avt.rail.run write`.
 
 ```jsonc
