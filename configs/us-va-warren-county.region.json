@@ -1,0 +1,66 @@
+{
+ "id": "us-va-warren-county",
+ "name": "Warren County, Virginia",
+ "boundary": {
+  "tigerweb_county_geoid": "51187"
+ },
+ "boundary_note": "US Census TIGERweb county GEOID 51187 (boundary.geojson)",
+ "area_km2": 564.3,
+ "buffer_m": 300,
+ "work_zoom": 15,
+ "work_px": 1024,
+ "margin_px": 16,
+ "naip_years": [
+  2025,
+  2023
+ ],
+ "priority_tiles_lonlat": [
+  [
+   -78.1905,
+   38.9176
+  ],
+  [
+   -78.2535,
+   38.9175
+  ]
+ ],
+ "pyramid": {
+  "tile_px": 256,
+  "min_zoom": 7,
+  "region_zoom": 16,
+  "area_zoom": 17,
+  "areas": [
+   {
+    "name": "Front Royal downtown",
+    "bbox": [
+     -78.208,
+     38.902,
+     -78.17,
+     38.933
+    ]
+   },
+   {
+    "name": "Front Royal-Warren County Airport (FRR)",
+    "bbox": [
+     -78.27,
+     38.909,
+     -78.24,
+     38.926
+    ]
+   }
+  ]
+ },
+ "cell_zoom": 11,
+ "tint": {
+  "zoom": 14,
+  "min_zoom": 7,
+  "quality": 70,
+  "note": "written to the cache only; not packaged (aerial-derived, kept out of public cell archives)"
+ },
+ "cache": "data/region-cache",
+ "regenerate_command": "AVT_CACHE=<scratch dir> python -m avt.region all configs/us-va-warren-county.region.json <avioweave-maps checkout> --workers 4",
+ "overview_cell_zoom": 7,
+ "layers": [
+  "material"
+ ]
+}

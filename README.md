@@ -105,6 +105,19 @@ sim could use it: [docs/SIM-ROADS.md](docs/SIM-ROADS.md).
 
 ![Detected road outlines, lots and markings drawn on the material map at the airport](docs/roads/airport_roads_material.png)
 
+## Whole regions: cells for a sim
+
+`avt.region` runs a whole county (or any boundary) and writes a tile pyramid split into per-layer
+[PMTiles](https://github.com/protomaps/PMTiles) cell archives addressed by coordinates
+(`cells/z11/<x>/<y>/material.pmtiles`), ready for an avioweave-maps collection. Format: [docs/FORMAT.md](docs/FORMAT.md).
+
+```sh
+AVT_CACHE=/scratch/avt python -m avt.region all configs/us-va-warren-county.region.json /path/to/avioweave-maps --workers 4
+```
+
+Imagery is streamed in small pieces and never written to disk; the cache holds only class rasters (about 0.2 MB per
+km2 of z15 work tile) and is safe to delete afterwards. Warren County (564 km2, 741 work tiles) took about an hour.
+
 ## Data sources and licenses
 
 Every source this project uses or has checked, with its license, how it was verified, the credit line and how to

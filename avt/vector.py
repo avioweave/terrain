@@ -22,18 +22,20 @@ ROAD_WIDTH_M = {"motorway": 12, "trunk": 11, "primary": 10, "secondary": 8, "ter
                 "residential": 6, "unclassified": 6, "service": 4, "living_street": 5}
 
 
-def overpass(bbox, cache):
+def overpass(bbox, cache, timeout=90):
     w, s, e, n = bbox
-    q = f"""[out:json][timeout:90];
+    q = f"""[out:json][timeout:{timeout}][maxsize:1073741824];
 (way["highway"]({s},{w},{n},{e});way["building"]({s},{w},{n},{e});
  way["natural"="water"]({s},{w},{n},{e});way["waterway"]({s},{w},{n},{e});
  way["landuse"="reservoir"]({s},{w},{n},{e});way["amenity"="parking"]({s},{w},{n},{e});
- way["natural"="wood"]({s},{w},{n},{e});way["landuse"="forest"]({s},{w},{n},{e}););
+ way["natural"="wood"]({s},{w},{n},{e});way["landuse"="forest"]({s},{w},{n},{e});
+ relation["natural"="water"]({s},{w},{n},{e});relation["landuse"="reservoir"]({s},{w},{n},{e});
+ relation["waterway"="riverbank"]({s},{w},{n},{e}););
 out geom;"""
     last = None
     for url in OVERPASS * 2:
         try:
-            r = requests.post(url, headers={"User-Agent": USER_AGENT}, data={"data": q}, timeout=120)
+            r = requests.post(url, headers={"User-Agent": USER_AGENT}, data={"data": q}, timeout=timeout + 60)
             r.raise_for_status()
             data = r.json()
             json.dump(data, open(cache, "w"))
@@ -44,11 +46,36 @@ out geom;"""
     raise RuntimeError(f"overpass failed: {last}")
 
 
+def relation_polygon(el):
+    """Polygon(s) of a multipolygon relation from `out geom` member geometry (outer rings minus inner rings)."""
+    from shapely.ops import polygonize, unary_union
+    rings = {"outer": [], "inner": []}
+    for m in el.get("members", []):
+        if m.get("type") != "way" or not m.get("geometry"):
+            continue
+        pts = [(g["lon"], g["lat"]) for g in m["geometry"] if g]
+        if len(pts) >= 2:
+            rings["inner" if m.get("role") == "inner" else "outer"].append(LineString(pts))
+    if not rings["outer"]:
+        return None
+    outer = unary_union(list(polygonize(unary_union(rings["outer"]))))
+    if rings["inner"]:
+        inner = unary_union(list(polygonize(unary_union(rings["inner"]))))
+        outer = outer.difference(inner)
+    return outer
+
+
 def rasterize_osm(osm, crs, transform, shape):
     """Return dict of boolean masks: road, building, water, parking (OSM authoritative classes)."""
     to_crs = pyproj.Transformer.from_crs("EPSG:4326", crs, always_xy=True).transform
     buckets = {"road": [], "building": [], "water": [], "parking": [], "forest": []}
     for el in osm.get("elements", []):
+        if el.get("type") == "relation":
+            # multipolygon water (rivers drawn as areas are relations: a 15 m centerline buffer misses most of a river)
+            g = relation_polygon(el)
+            if g is not None and not g.is_empty:
+                buckets["water"].append(shp_transform(to_crs, g))
+            continue
         if el.get("type") != "way" or "geometry" not in el:
             continue
         t = el.get("tags", {})

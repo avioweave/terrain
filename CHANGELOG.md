@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.0 (unreleased, private branch feature/map-package)
+
+Whole-region runs and the AvioWeave maps format (docs/FORMAT.md, format 1).
+
+- `avt.region`: classify a whole county (or any boundary) into a Web Mercator z/x/y class pyramid. Streams NAIP per
+  z15 work tile (first internal overview, in memory only; nothing raw is stored), one Overpass extract and one NLCD
+  grid per region, resumable with a progress log, parallel workers. Newest NAIP year first, older years fill gaps.
+- Pyramid: finest level per area (z16 region, z17 named areas), coarser levels by 2x2 class majority down to z7;
+  all-one-class tiles are omitted when a parent exists ("missing tile = use parent").
+- Packaging: one PMTiles v3 archive per layer per cell, at `cells/z11/<x>/<y>/<layer>.pmtiles` (z11-z17) and overview
+  cells `cells/z7/<x>/<y>/<layer>.pmtiles` (z7-z10), with cell bounds, SW corner, sources, licenses, legend and
+  generator in the metadata. Adds the `pmtiles` dependency (BSD-3-Clause).
+- OSM water multipolygon relations (rivers drawn as areas) now count as water; before, a river was a 15 m line buffer
+  and most of the Shenandoah came out as gray pavement.
+- Example region config: `configs/us-va-warren-county.region.json`.
+
 ## 0.5.0 (2026-12-29)
 
 Rail layer: manual corrections and track usage.
