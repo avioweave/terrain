@@ -5,7 +5,7 @@ addressed by coordinates alone. `avt.region` (this repo) writes cells; the
 avioweave-maps collection (private on Forgejo for now; planned public home github.com/avioweave/maps) stores them; AvioWeave Sim reads
 them. Anything that can read PMTiles, PNG and JSON can use them.
 
-Status: format 1, introduced with avioweave-terrain 0.2.0. Readers check `map_format` (the package id,
+Status: format 1, introduced with avioweave-terrain 0.5.0 (unreleased). Readers check `map_format` (the package id,
 `avioweave-map-package`) and `format_version` in archive metadata and in `index.json`, and refuse a major version
 they do not know. New optional keys may be added within
 format 1; readers ignore keys they do not know.
@@ -51,12 +51,12 @@ needs (for example, skip `markings` when flying high).
 
 ### Layers
 
-| layer | tile type | what | status |
+| layer | tile type (`format`) | what | status |
 |---|---|---|---|
-| `material` | PNG, 8-bit indexed | ground class per pixel (below) | format 1 |
-| `roads` | MVT (vector tiles) | road outlines, surface and color | reserved (avioweave-terrain feature/roads) |
-| `markings` | MVT | lane and runway markings | reserved |
-| `rail` | MVT | track graph | reserved |
+| `material` | PNG, 8-bit indexed (`png`) | ground class per pixel (below) | this page, avt.region (0.5.0, unreleased) |
+| `rail` | MVT, gzip (`pbf`) | track graph | released 0.3.0, docs/FORMAT-rail.md |
+| `roads` | MVT, gzip (`pbf`) | road surface outlines, centerlines, pavement color, paved areas | released 0.4.0, docs/ROADS.md section 4 |
+| `markings` | MVT, gzip (`pbf`) | painted lines and symbols | released 0.4.0, docs/ROADS.md section 4 |
 
 Vector layers use the same cells, the same z/x/y pyramid (coarser zooms carry thinned or simplified features) and
 the same missing-tile rule. A new layer is proposed by adding a row here with its encoding and metadata keys. Photo
@@ -65,8 +65,8 @@ or aerial imagery layers are not accepted (privacy).
 ### Archive format
 
 - [PMTiles v3](https://github.com/protomaps/PMTiles/blob/main/spec/v3/spec.md): one file, readable with HTTP range
-  requests or downloaded whole and cached. Tile payloads are not compressed again (PNG and MVT stay as they are);
-  internal directories and metadata are gzip-compressed. The header bounds are the cell bounds.
+  requests or downloaded whole and cached. PNG tiles are stored as they are (tile compression none); the vector
+  layers store gzip-compressed MVT (tile compression gzip); internal directories and metadata are gzip-compressed. The header bounds are the cell bounds.
 - **Metadata** (JSON, required keys):
 
 ```jsonc
@@ -83,7 +83,7 @@ or aerial imagery layers are not accepted (privacy).
   "region": {"id": "us-va-warren-county", "name": "Warren County, Virginia"},   // who built it (informational)
   "license": "ODbL-1.0", "attribution": "© OpenStreetMap contributors; USDA FSA NAIP; MRLC NLCD 2021",
   "sources": [{"name": "...", "role": "...", "license": "...", ...}],
-  "generator": {"name": "avioweave-terrain", "version": "0.2.0", "commit": "...", "config": "...", "command": "..."},
+  "generator": {"name": "avioweave-terrain", "version": "0.5.0", "commit": "...", "config": "...", "command": "..."},
   "built_utc": "2026-12-29T19:30:00Z",
   "legend": [...], "nodata": 255                                // material layer only
 }
@@ -137,7 +137,7 @@ experiments; it is never packaged.)
 
 ## Format changelog
 
-- **format 1, label fix (avioweave-terrain 0.4.0 era).** The first draft of this page put the package id in the
+- **format 1, label fix (before 0.5.0).** The first draft of this page put the package id in the
   metadata key `format`. The rail layer (released in avioweave-terrain 0.3.0) already used `format` for the tile format
   (`"pbf"`, the TileJSON/MBTiles convention), and the roads and markings layers (0.4.0) followed it and carry the
   package id in a separate `map_format` key. This page now matches what is released: `format` = tile format
