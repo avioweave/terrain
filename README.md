@@ -116,7 +116,7 @@ AVT_CACHE=/scratch/avt python -m avt.region all configs/us-va-warren-county.regi
 ```
 
 Imagery is streamed in small pieces and never written to disk; the cache holds only class rasters (about 0.2 MB per
-km2 of z15 work tile) and is safe to delete afterwards. Warren County (564 km2, 741 work tiles) took about an hour.
+km2 of z15 work tile) and is safe to delete afterwards. Warren County (564 km2, 741 work tiles) took 1 h 47 min with 6 workers on a shared home connection.
 
 ## Data sources and licenses
 

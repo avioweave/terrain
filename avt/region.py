@@ -208,6 +208,8 @@ def _init_worker(cfg):
     os.environ.setdefault("GDAL_HTTP_MAX_RETRY", "5")
     os.environ.setdefault("GDAL_HTTP_RETRY_DELAY", "3")
     os.environ.setdefault("GDAL_CACHEMAX", "256")
+    os.environ.setdefault("GDAL_HTTP_TIMEOUT", "90")          # a stalled range read retried after 90 s, not ~16 min
+    os.environ.setdefault("GDAL_HTTP_CONNECTTIMEOUT", "30")
     osm = json.load(open(cpath(cfg, "osm.json")))
     els = [e for e in osm.get("elements", []) if (e.get("type") == "way" and "geometry" in e) or
            (e.get("type") == "relation" and "bounds" in e)]
