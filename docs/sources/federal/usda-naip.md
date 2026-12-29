@@ -58,6 +58,11 @@ gave 35,050,035 bytes).
 All four bands, averaged to a 1 m grid: NDVI from red and near-infrared, brightness, chroma and local texture drive
 the material rules (`avt/classify.py`). A 4-8 m color tint is also derived.
 
+Roads and markings (`avt/roads.py`, `avt/markings.py`, since 0.4.0) read the same crops at their native resolution
+(0.3 m for Virginia 2025): perpendicular profiles across each road for the paved edges, the median pavement color
+every 5 m, and paint (white, yellow, blue) for line runs and marking symbols. Nothing from the photo is published:
+the layers carry outlines, colors and marking references only.
+
 ## Known gaps
 
 - One flight per cycle, early summer: shadows, leaf-on canopy hides roads and small streams.

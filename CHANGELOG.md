@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 (2026-12-29)
+
+Roads, road colors and painted markings.
+
+- `avt/roads.py`: paved edges measured across every OSM road and taxiway from 0.3 m NAIP profiles (canopy and
+  junction stations skipped), re-centered, simplified (Douglas-Peucker 0.3 m) into centripetal Catmull-Rom splines
+  with per-control-point half-widths and a reported fit error; pavement color every 5 m as a run-length ramp with
+  paint, shadow and car outliers dropped; surface guess relative to the box; parking lots and aprons refined from the
+  image-only classes.
+- `avt/markings.py`: line runs (center dashed / solid / double yellow, lane and edge white, taxiway centerline and
+  edge) as parametric runs along the fitted road; stop bars, crosswalks, parking stall lines and hold lines by rule;
+  other paint blobs matched to the avioweave-decals catalog (arrows, STOP/ONLY, accessible-parking blue square,
+  tiedown tees); unmatched blobs clustered across boxes into review-only proposals. Only stall lines, tiedowns,
+  accessible-parking squares and hold lines go into the package by default; road arrows, stop bars, crosswalks and
+  words were right about 1 time in 10 at 0.3 m and stay experimental (`package --all-symbols`).
+- `avt/roadtiles.py`: per-cell, per-layer PMTiles archives (`cells/z11/<x>/<y>/roads.pmtiles`, `markings.pmtiles`) of Mapbox Vector Tiles (`roads`: road_surface,
+  road_center, road_color, paved_area at z12-z16; `markings`: marking_line, marking_symbol at z16) with stable
+  feature ids across tiles and cells, plus an index fragment for the map package.
+- `docs/ROADS.md` (method, thresholds, format, pilot accuracy), `docs/SIM-ROADS.md` (proposal for the sim),
+  `docs/sources/federal/fhwa-mutcd.md` and source-page updates (NAIP, OSM, FAA, VGIN).
+- New dependencies: `mapbox-vector-tile`, `pmtiles`.
+
 ## 0.3.0 (2026-12-29)
 
 Rail layer (`avt/rail`, `python -m avt.rail.run`): railroad track detection in NAIP guided by open rail maps.

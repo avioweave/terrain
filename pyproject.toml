@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "avioweave-terrain"
-version = "0.3.0"
+version = "0.4.0"
 description = "Turns USDA NAIP aerial imagery and open map data into small material tiles for browser flight sims."
 readme = "README.md"
 license = "MIT"
@@ -12,16 +12,17 @@ license-files = ["LICENSE"]
 authors = [{ name = "Lewis Moten" }]
 requires-python = ">=3.11"
 dependencies = [
+    "mapbox-vector-tile",
     "numpy",
     "pillow",
     "planetary-computer",
+    "pmtiles",
     "pyproj",
     "pystac-client",
     "rasterio",
     "requests",
     "scipy",
     "shapely",
-    "pmtiles",
 ]
 
 [project.urls]

@@ -99,6 +99,9 @@ FIPS codes are 5-digit strings (state 51 + county). No script in this repo downl
 - Maintained by localities, VDOT and VGIN; "extracted and provided back ... every quarter". A routable network
   dataset GDB is also offered (`.../download/basemapdata/gdb/Virginia_RoadCenterlineNetworkDatasetRouting.zip`).
 - Publishing road geometry, names and classes is fine.
+- Not read by the 0.4.0 road outlines, which start from OSM centerlines so that the code works in any US county. The
+  VBMP centerlines (CC0) are a good second source in Virginia: OSM gaps (new subdivision streets) could be filled
+  from them, with `SEG_TYPE`/`ONE_WAY` as extra attributes. Status stays **available**.
 
 ## Administrative boundaries
 

@@ -34,7 +34,14 @@ Royal-Warren County Airport: `FRR`). The ACs are read by a person; nothing is pa
   runway 10/28, 3,008 x 75 ft, asphalt (`RWY_ID`, `RWY_LEN`, `RWY_WIDTH`, `SURFACE_TYPE_CODE`).
 - AC 150/5340-1M: marking layout rules (threshold, designation, centerline, aiming point) to draw runway paint by rule.
 - AC 150/5300-13B: object free areas and safety areas, approximated generously, to keep trees and objects off
-  aeroways.
+  aeroways. Appendix E, E.2.3.2 (tiedowns: a 6 in yellow tee, wing anchors at least half a wingspan apart) for the
+  tiedown tee in the avioweave-decals catalog.
+- AC 150/5340-1M, paragraphs 3.3.4.1 (runway holding position marking, Pattern A: four yellow lines, 12 in, or 6 in
+  at non-towered non-Part 139 airports) and 4.2.5.1 (taxiway centerline 6 in or 12 in yellow), Figure A-13 (taxiway
+  edge: two 6 in lines, 6 in apart): catalog shapes and line styles that `avt.markings` matches taxiway paint to.
+- AC 20-35C *Tiedown Sense* (1983, https://www.faa.gov/documentLibrary/media/Advisory_Circular/AC_20-35C.pdf):
+  tiedown anchors marked with white or yellow paint; 10 in anchor casting. Used for the tiedown anchor shape (not
+  detectable at 0.3 m).
 
 Markings and clear areas drawn from the ACs are **inferred**, not measured; label them so.
 

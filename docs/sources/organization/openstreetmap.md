@@ -37,6 +37,13 @@ boxes. For a whole county, a Geofabrik extract cut with `osmium extract -b <bbox
 Tags only for geometry classes: roads (buffered by a width per `highway` class), buildings, parking, water, woods.
 OSM is treated as authoritative for non-vegetated pixels it covers.
 
+Roads and markings (`avt/roads.py`, since 0.4.0): drivable `highway` ways (`service=driveway` and private service
+roads are skipped), plus a second small Overpass query for `aeroway` = runway / taxiway / taxilane / apron
+(`fetch_aeroways`, cached as `<name>.aeroway.json`), and `amenity=parking` polygons. The centerlines are only the
+starting point: the paved edges, the re-centered line and the outline come from NAIP. Tags used: `highway`,
+`aeroway`, `width`, `lanes`, `oneway`, `surface`, `service`, `access`, `tunnel`, `covered`, `area`, `parking`. The
+road and markings layers are derived from OSM and carry the ODbL credit like the material tiles.
+
 ## Known gaps
 
 - Coverage depends on volunteers: many rural buildings and driveways are missing; small streams are lines without

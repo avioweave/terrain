@@ -84,6 +84,23 @@ Likely county-wide range for a mostly rural county: 1 m PNG 20-30 MB, 2 m PNG 8-
 Materials, in palette index order: shadow/unknown, grass/lawn, forest canopy, crop/field, bare soil, water, asphalt
 road, asphalt lot, concrete, dark roof, light roof, gravel (`avt/classify.py`).
 
+## Roads, road colors and painted markings (0.4.0)
+
+Roads drawn at a class width in one gray, with idealized paint, look pasted on. `avt.roads_pipeline` measures each
+road instead: starting from OSM centerlines (and runways/taxiways), it finds the real paved edges in the 0.3 m NAIP
+image, re-centers the road, and stores a curved outline (Douglas-Peucker 0.3 m, then a Catmull-Rom spline through the
+remaining points, with left/right widths), the pavement color every 5 m as a short color ramp, refined parking lots
+and aprons, painted line runs (center, lane, edge and taxiway lines with their dash pattern) and painted symbols. The
+symbols are matched against a shared shape catalog (avioweave-decals, private for now) so a stop bar, an arrow or an
+airplane tiedown is stored as a reference to one shared shape, not as a new drawing; blobs nothing matches are
+clustered into proposals for a person to review. Output: per-cell `cells/z11/<x>/<y>/roads.pmtiles` and
+`markings.pmtiles` vector-tile archives for the map package (same path rule as the rail layer).
+
+How it works, every threshold, the layer format and honest pilot numbers: [docs/ROADS.md](docs/ROADS.md). How the
+sim could use it: [docs/SIM-ROADS.md](docs/SIM-ROADS.md).
+
+![Detected road outlines, lots and markings drawn on the material map at the airport](docs/roads/airport_roads_material.png)
+
 ## Data sources and licenses
 
 Every source this project uses or has checked, with its license, how it was verified, the credit line and how to
@@ -113,6 +130,10 @@ avt/classify.py   12-class rules, water cue, majority filter, mode downsample
 avt/render.py     palette PNGs, tint WebPs, preview page, sizes.json
 avt/pipeline.py   one box end to end + OSM check
 avt/rail/         rail layer: guide maps, straightened strips, track detector, track graph, cell archives, review images
+avt/roads.py      road edges from NAIP profiles, spline outlines, color ramps, lots/aprons
+avt/markings.py   painted line runs, blob rules, catalog matching, unmatched candidates
+avt/roadtiles.py  per-cell PMTiles (MVT) archives: roads and markings layers
+avt/roads_pipeline.py, roads_review*.py   run / proposals / package commands, review overlays
 scripts/          stats.py (feature percentiles), view.py (side-by-side crops into out/)
 configs/          example boxes (Warren County, VA)
 tests/            offline unit tests
