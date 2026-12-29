@@ -109,7 +109,8 @@ sim could use it: [docs/SIM-ROADS.md](docs/SIM-ROADS.md).
 
 `avt.region` runs a whole county (or any boundary) and writes a tile pyramid split into per-layer
 [PMTiles](https://github.com/protomaps/PMTiles) cell archives addressed by coordinates
-(`cells/z11/<x>/<y>/material.pmtiles`), ready for an avioweave-maps collection. Format: [docs/FORMAT.md](docs/FORMAT.md).
+(`cells/z11/<x>/<y>/material.pmtiles`), ready for an avioweave-maps collection such as [avioweave/maps](https://github.com/avioweave/maps)
+([viewer](https://avioweave.github.io/maps/)). Format: [docs/FORMAT.md](docs/FORMAT.md).
 
 ```sh
 AVT_CACHE=/scratch/avt python -m avt.region all configs/us-va-warren-county.region.json /path/to/avioweave-maps --workers 4

@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.6.0 (unreleased, private branch feature/map-package)
+## 0.6.0 (2026-12-29)
 
 Whole-region runs and the AvioWeave maps format (docs/FORMAT.md, format 1).
 
@@ -15,6 +15,9 @@ Whole-region runs and the AvioWeave maps format (docs/FORMAT.md, format 1).
 - OSM water multipolygon relations (rivers drawn as areas) now count as water; before, a river was a 15 m line buffer
   and most of the Shenandoah came out as gray pavement.
 - Example region config: `configs/us-va-warren-county.region.json`.
+- First collection: [avioweave/maps](https://github.com/avioweave/maps) (Warren County, Virginia), read by AvioWeave Sim.
+  Its archives were written by this code before the release (commit 2a71f97) and their metadata still says
+  `0.5.0`, the pre-release label; the cell writer shipped unchanged here as 0.6.0.
 
 ## 0.5.0 (2026-12-29)
 
