@@ -644,7 +644,8 @@ def crossings_and_bridges(g, src, proj):
     # bridges: OSM-tagged bridge edges (runs of them), plus inferred spans at rail-over-road / river crossings
     for e in g.edges.values():
         if e.get("bridge"):
-            bridges.append({"edges": [e["id"]], "xy": e["xy"], "evidence": ["osm:bridge"], "structure": e.get("bridge_structure")})
+            bridges.append({"edges": [e["id"]], "xy": e["xy"], "evidence": ["observer"] if e.get("bridge_observed") else ["osm:bridge"],
+                            "structure": e.get("bridge_structure")})
     for x in xings:
         if x["kind"] in ("rail_over_road",) or (x["kind"] == "water" and x.get("water") in ("river", "canal", "water")):
             e = g.edges[x["edge"]]

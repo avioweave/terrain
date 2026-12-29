@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.0 (2026-12-29)
+
+Rail layer: manual corrections and track usage.
+
+- `avt/rail/corrections.py`: a GeoJSON corrections input (`python -m avt.rail.run ... --corrections FILE`, or
+  `corrections` in the config) with `kind` = track / switch / bumper / crossing / bridge / yard and `action` = auto /
+  confirm / add / delete / join / set, plus `tracks`, `usage`, `source`, `observer`, `date`, `evidence`, `note`,
+  `confidence`. Applied after detection and before the analysis; every feature's outcome is written to
+  `graph.json` `corrections.applied`. `python -m avt.rail.corrections check FILE` validates a file. Schema in
+  `docs/FORMAT-rail.md` (what drawing tools such as avioweave/trace export).
+- Track graph format 1, additive fields: edge `usage` (active / light / disused / unknown), `observed`,
+  `corrections`; node `bumper`, `observed`, `corrections`; edge `source: "observer"` for added track; cell archives
+  carry `usage` / `observed` on `rail_edges` and `bumper` on `rail_nodes`.
+- Warren County, Virginia: first corrections file (Baugh Drive industrial spur) confirms 10 edges, sets 2 bumpers,
+  deletes 3 false detected edges; positions measured on NAIP 2025 (`docs/RAIL.md`).
+
 ## 0.4.0 (2026-12-29)
 
 Roads, road colors and painted markings.

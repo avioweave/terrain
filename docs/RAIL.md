@@ -4,7 +4,7 @@
 open rail maps as a guide, and writes a topological **track graph** (switches, sidings, yards, crossovers, level
 crossings, bridges) as the optional map-package layer `rail` ([FORMAT-rail.md](FORMAT-rail.md)).
 
-New in 0.3.0. Example config: `configs/warren_rail.example.json` (Warren County, Virginia).
+New in 0.3.0; manual corrections (below) new in 0.5.0. Example config: `configs/warren_rail.example.json` (Warren County, Virginia).
 
 | Material map + track graph, Virginia Inland Port yard | Material map + track graph, the wye and the two river bridges at Riverton |
 |---|---|
@@ -56,19 +56,27 @@ These are material maps (no photo).
    records give clearances where a road passes over the track. Lidar is not used in this repo (the sim adds lidar
    heights itself).
 
+7. **Manual corrections** (`avt/rail/corrections.py`, optional). A GeoJSON file of hand-drawn or observed features
+   (`--corrections FILE`, schema in [FORMAT-rail.md](FORMAT-rail.md#corrections-input-manual--observed-features))
+   is applied after splicing and before the analysis: it confirms tracks (and how many run side by side), adds
+   missing track with its switches, deletes false detections, joins gaps, sets end-of-track bumpers, marks
+   crossings, bridges and yards, and records how much a track is used (`usage`). Each feature's outcome is listed in
+   `graph.json` `corrections.applied`; the file itself (observer names, notes) stays with whoever keeps it.
+
 ## Warren County results (NAIP 2025, run 2026-12-29)
 
 | | count |
 |---|---|
-| Graph | 201 nodes, 211 edges, 102.8 km of track; main and branch lines form one connected network |
+| Graph | 200 nodes, 210 edges, 102.4 km of track; main and branch lines form one connected network |
 | Mapped track seen in the imagery | 60.2 km of 101.9 km (59%) |
-| Newly detected tracks put in the graph (flagged for review) | 7 edges, 0.9 km |
+| Newly detected tracks put in the graph (flagged for review) | 4 edges, 0.5 km (3 more were removed by a correction, below) |
 | Detected candidates touching no track (review only) | 70 |
-| Switches | 58 (51 from the maps, 7 placed by the detector) |
+| Switches | 56 (51 from the maps, 5 placed by the detector) |
 | Gaps in the map data closed | 2 (track ends a few metres short of the line they join; the west B-Line was cut off by one) |
 | Yards | 2 (Virginia Inland Port: 8 tracks side by side; a 4-track yard near Front Royal) |
 | Bridges | 21 (20 OSM-tagged, 1 inferred); none has a recorded structure type, so none is called a trestle |
-| Crossings | 63 listed level crossings, 4 unlisted, 13 rail over road, 10 road over rail, 24 water crossings |
+| Crossings | 61 listed level crossings, 4 unlisted, 13 rail over road, 10 road over rail, 24 water crossings |
+| Manual corrections (0.5.0) | 9: 10 edges confirmed, 2 bumpers, 3 false detected edges deleted (below) |
 
 **Accuracy, checked by eye on the photo (not field truth):**
 
@@ -80,6 +88,23 @@ These are material maps (no photo).
 - Detected switches: of 7, about 3 look right (stub tracks at Riverton and an industrial spur), 2 are false (a
   "siding" traced along a gravel road shoulder), 2 were not checked. Treat every `review: true` edge as a lead.
 - Candidates touching no track are mostly road lanes, road edges and shadow lines; they are not used.
+
+**First corrections file (Baugh Drive industrial spur, north of Front Royal).** A local pointed us at the spur that
+leaves the main line north-east of the Virginia Inland Port, curves north past the Baker Plaza buildings, crosses
+Baugh Drive, runs along the Ferguson Enterprises lot (where two tracks split and rejoin, then end) and turns back
+south-southwest to end behind the Sysco Baugh Northeast warehouse. Every position was measured on NAIP 2025 (OSM
+geometry kept where NAIP shows the track on it); the tip was a hint of where to look, not a source. Results:
+
+- OSM already maps the whole spur and the graph already connected it; the corrections confirm 10 edges, mark both
+  track ends as bumpers (NAIP ends of ballast 0.7 m and 4.5 m from the OSM end nodes) and give `usage`.
+- The detector's two "new tracks" and one link at the Baugh Drive crossing were false: on NAIP they lie on the
+  grass strip between a string of parked railcars and the paved drive, and on the road shoulder. They are deleted.
+- `usage`: the warehouse line is `active` (railcars standing on it). The split/rejoin pair is `unknown`: its track
+  bed looks like the other spur tracks on NAIP (NDVI about -0.06, no vegetated pixels, same ballast brightness), and
+  rust or polish on the rail head is far below 0.3 m, so the imagery cannot say it is rarely used.
+- The Virginia Inland Port yard is a different place: it joins the main line by its own wye. The only piece left
+  unconnected there is an 80 m FRA NARN yard arc west of the yard; NAIP and the state orthophoto show three to four
+  tail tracks there that OSM does not map, so that gap needs a traced `track` correction, not a gap rule.
 
 ## Limits
 

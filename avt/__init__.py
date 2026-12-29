@@ -1,3 +1,3 @@
 """AvioWeave Terrain: NAIP + OSM + NLCD -> palette-indexed material maps and a low-res color tint."""
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

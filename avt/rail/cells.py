@@ -203,7 +203,8 @@ def cut_cells(doc, z=11):
         for k, (s0, s1, cxy, part) in enumerate(cross):
             fr = e["a"] if s0 <= 1e-3 else portal(s0)
             to = e["b"] if abs(s1 - ln.length) <= 1e-3 else portal(s1)
-            props = {k2: e.get(k2) for k2 in ("type", "track", "parallel_group", "source", "confidence", "review", "yard")}
+            props = {k2: e.get(k2) for k2 in ("type", "track", "parallel_group", "source", "confidence", "review", "yard", "usage", "observed")}
+            props = {k2: v for k2, v in props.items() if v is not None or k2 not in ("usage", "observed")}
             props.update({"edge": e["id"], "piece": k, "pieces": len(cross), "a": e["a"], "b": e["b"], "from": fr, "to": to,
                           "bridge": bool(e.get("bridge")), "tunnel": bool(e.get("tunnel"))})
             cells.setdefault(cxy, {"edges": [], "nodes": []})["edges"].append((part, props))

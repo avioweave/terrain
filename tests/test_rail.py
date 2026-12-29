@@ -249,3 +249,83 @@ class TestJoin(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def feat(kind, geom_type, coords, **props):
+    p = {"kind": kind, "source": "test", "date": "2026-12-29", "id": props.pop("id", kind)}
+    p.update(props)
+    return {"type": "Feature", "geometry": {"type": geom_type, "coordinates": coords}, "properties": p}
+
+
+class TestCorrections(unittest.TestCase):
+    """Manual corrections (avt.rail.corrections) on a metric toy graph (identity coordinate transform)."""
+
+    def setUp(self):
+        from avt.rail import corrections as CR
+        self.CR = CR
+        self.g = TestGraph.build(None)
+
+    def apply(self, *feats):
+        return self.CR.apply(self.g, list(feats), lambda x, y: (x, y), log=lambda m: None)
+
+    def test_validate_schema(self):
+        ok = {"type": "FeatureCollection", "features": [
+            feat("track", "LineString", [[-78.16, 38.99], [-78.161, 38.991]], tracks=2, usage="light", confidence=0.8),
+            feat("bumper", "Point", [-78.169, 38.994], id="b1")]}
+        self.assertEqual(self.CR.validate(ok), [])
+        bad = {"type": "FeatureCollection", "features": [
+            feat("track", "Point", [-78.16, 38.99], usage="sometimes"),
+            {"type": "Feature", "geometry": {"type": "Point", "coordinates": [0, 0]}, "properties": {"kind": "bumper"}}]}
+        errs = self.CR.validate(bad)
+        self.assertTrue(any("geometry" in e for e in errs))
+        self.assertTrue(any("usage" in e for e in errs))
+        self.assertTrue(any("source is required" in e for e in errs))
+
+    def test_add_spur_with_switch_and_bumper(self):
+        # a spur drawn from the main at x=400 out to the side, ending at a bumper
+        r = self.apply(feat("track", "LineString", [[400, 0], [500, 10], [700, 40]], id="t1", usage="disused", type="spur"),
+                       feat("bumper", "Point", [703, 41], id="b1"))
+        t1 = r[0]
+        self.assertEqual(t1["result"], "added")
+        eid = t1["added"][0]
+        e = self.g.edges[eid]
+        self.assertEqual(e["source"], "observer")
+        self.assertEqual(e["usage"], "disused")
+        sws = GR.switches(self.g)
+        self.assertEqual(len(sws), 1)
+        self.assertEqual(sws[0]["legs"][1], eid)
+        self.assertEqual(r[1]["result"], "set")
+        self.assertTrue(self.g.nodes[r[1]["node"]]["bumper"])
+
+    def test_confirm_and_delete(self):
+        ang = math.radians(5.72)
+        xy = np.array([(300 + d * math.cos(ang), d * math.sin(ang)) for d in np.arange(20, 220, 1.8)])
+        added = GR.splice(self.g, [{"xy": xy, "score": np.full(len(xy), 0.9)}])
+        self.assertEqual(len(added), 1)
+        r = self.apply(feat("track", "LineString", [[50, 1], [950, 1]], id="ok", usage="active"),
+                       feat("track", "LineString", xy[::10].tolist(), id="gone", action="delete"))
+        by = {x["id"]: x for x in r}
+        self.assertEqual(by["gone"]["edges"], added)
+        self.assertNotIn(added[0], self.g.edges)
+        self.assertEqual(by["ok"]["result"], "confirmed")
+        for eid in by["ok"]["edges"]:
+            self.assertTrue(self.g.edges[eid]["observed"])
+            self.assertEqual(self.g.edges[eid]["usage"], "active")
+        # the switch the deleted track hung on is now a plain junction
+        self.assertEqual(GR.switches(self.g), [])
+
+    def test_join_closes_gap(self):
+        self.g.add_node("C", (1060, 0), kind="end")
+        self.g.add_node("D", (1400, 0), kind="end")
+        self.g.add_edge("n", "C", "D", line((1060, 0), (1400, 0), 50), kind="main", source="mapped", mapped_by=[],
+                        bridge=False, bridge_structure=None, tunnel=False, name=None)
+        r = self.apply(feat("track", "LineString", [[1000, 0], [1060, 0]], id="j", action="join"))
+        self.assertEqual(r[0]["result"], "added")
+        inc = self.g.incident()
+        self.assertEqual(len(inc["B"]), 2)
+        self.assertEqual(len(inc["C"]), 2)
+
+    def test_tracks_count_warning(self):
+        r = self.apply(feat("track", "LineString", [[100, 0], [900, 0]], id="two", tracks=2))
+        self.assertEqual(r[0]["tracks_found"], 1)
+        self.assertIn("warnings", r[0])

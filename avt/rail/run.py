@@ -1,13 +1,17 @@
 """avioweave-terrain rail layer: detect railroad tracks in NAIP guided by open rail maps, and write a track graph.
 
-  python -m avt.rail.run all configs/<region>.rail.json <out dir> [--workers 6]
+  python -m avt.rail.run all configs/<region>.rail.json <out dir> [--workers 6] [--corrections FILE ...]
+
+Manual corrections (docs/FORMAT-rail.md, "Corrections input"): GeoJSON files listed in the config's `corrections`
+and/or given with --corrections (repeatable) are applied in the graph stage.
 
 Stages (each resumable; caches under AVT_CACHE or the config's `cache`):
   prepare   fetch guide maps (OSM, FRA NARN, FRA crossings, NBI), build search axes
   sample    straightened NAIP strips along every axis (range reads; derived imagery stays in the cache)
   template  learn the region's track cross-section from mapped isolated tracks
   detect    track curves in every strip -> deduplicated, joined polylines
-  graph     mapped graph + detections -> switches, sidings, yards, crossovers, crossings, bridges
+  graph     mapped graph + detections (+ manual corrections) -> switches, sidings, yards, crossovers, crossings,
+            bridges
   write     <out>/rail/graph.json (whole region), <out>/rail/tracks.geojson (for viewers),
             <out>/cells/z11/<x>/<y>/rail.pmtiles (one archive per cell), <out>/rail/report.json
 """
@@ -27,6 +31,7 @@ from shapely.geometry import shape
 from .. import __version__
 from . import cells as CE
 from . import collect as CL
+from . import corrections as CR
 from . import corridor as K
 from . import graph as GR
 from . import guides as G
@@ -127,6 +132,11 @@ def build_graph(cfg):
     cands = GR.new_tracks(g, det, roads=GR.road_mask(src, proj), log=lambda m: log(cfg, m))
     added = GR.splice(g, cands)
     log(cfg, f"graph: spliced {len(added)} detected tracks")
+    cpaths = [os.path.expanduser(c) for c in (cfg.get("corrections") or [])]
+    cfeats, cfiles = CR.load(cpaths)
+    capplied = CR.apply(g, cfeats, lambda lo, la: proj.fwd.transform(lo, la), log=lambda m: log(cfg, m)) if cfeats else []
+    if cfeats:
+        log(cfg, f"graph: {len(cfeats)} corrections from {len(cfiles)} file(s)")
     xings, bridges = GR.crossings_and_bridges(g, src, proj)
     sws = GR.switches(g)
     dms = GR.diamonds(g)
@@ -134,7 +144,7 @@ def build_graph(cfg):
     GR.classify(g, sws)
     yds = GR.yards(g)
     pickle.dump({"g": g, "unconnected": getattr(g, "unconnected", []), "switches": sws, "diamonds": dms, "xings": xings, "bridges": bridges, "yards": yds,
-                 "epsg": g0["epsg"]}, open(os.path.join(cfg["cache"], "graph.pkl"), "wb"))
+                 "corrections": {"files": cfiles, "applied": capplied}, "epsg": g0["epsg"]}, open(os.path.join(cfg["cache"], "graph.pkl"), "wb"))
     log(cfg, f"graph: {len(g.nodes)} nodes, {len(g.edges)} edges, {len(sws)} switches, {len(yds)} yards, "
              f"{len(bridges)} bridges, {len(xings)} crossings")
 
@@ -185,7 +195,7 @@ def export(cfg, outdir):
     for n in g.nodes.values():
         lo, la = ll([n["xy"]])[0]
         rec = {"id": n["id"], "lon": lo, "lat": la, "kind": n["kind"]}
-        for k in ("placed_by", "fra", "listed", "osm_tagged", "frog_angle_deg_est"):
+        for k in ("placed_by", "fra", "listed", "osm_tagged", "frog_angle_deg_est", "bumper", "observed", "corrections"):
             if n.get(k) is not None:
                 rec[k] = n[k]
         nodes.append(rec)
@@ -202,6 +212,9 @@ def export(cfg, outdir):
             rec["detection"] = e["detection"]
         if e.get("notes"):
             rec["notes"] = e["notes"]
+        for k in ("usage", "observed", "corrections"):
+            if e.get(k) is not None:
+                rec[k] = e[k]
         edges.append(rec)
     bridges = []
     for k, b in enumerate(d["bridges"]):
@@ -232,7 +245,11 @@ def export(cfg, outdir):
              "edges_by_type": {k: sum(1 for e in edges if e["type"] == k) for k in sorted({e["type"] for e in edges})},
              "review": sum(1 for e in edges if e["review"]),
              "candidates_unconnected": len(d.get("unconnected", [])),
-             "parallel_groups": len({e["parallel_group"] for e in edges if e["parallel_group"]})}
+             "parallel_groups": len({e["parallel_group"] for e in edges if e["parallel_group"]}),
+             "observed_edges": sum(1 for e in edges if e.get("observed")),
+             "bumpers": sum(1 for n in nodes if n.get("bumper")),
+             "edges_by_usage": {k: sum(1 for e in edges if e.get("usage") == k) for k in sorted({e["usage"] for e in edges if e.get("usage")})},
+             "corrections": len(d.get("corrections", {}).get("applied", []))}
     naip = json.load(open(os.path.join(cfg["cache"], "naip.json"))) if os.path.exists(os.path.join(cfg["cache"], "naip.json")) else {}
     doc = {"format": "avioweave-rail-graph", "format_version": 1, "region": {"id": cfg["id"], "name": cfg.get("name")},
            "crs": "EPSG:4326", "curve": "centripetal Catmull-Rom through pts (pts every ~4 m)",
@@ -242,6 +259,7 @@ def export(cfg, outdir):
                            "why": "looks like track but touches no mapped or detected track; not in the graph"}
                           for c in d.get("unconnected", [])],
            "stats": stats, "sources": S.SOURCES,
+           "corrections": d.get("corrections") or {"files": [], "applied": []},
            "imagery": {"naip_year": naip.get("year"), "naip_items": naip.get("items")},
            "generator": git_info(), "built_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     os.makedirs(os.path.join(outdir, "rail"), exist_ok=True)
@@ -269,8 +287,11 @@ def main(argv=None):
     ap.add_argument("config")
     ap.add_argument("out", nargs="?", default="out/rail-package")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--corrections", action="append", default=[], help="manual corrections GeoJSON (repeatable)")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
+    if a.corrections:
+        cfg["corrections"] = list(cfg.get("corrections") or []) + a.corrections
     stages = ["prepare", "sample", "template", "detect", "graph", "write"] if a.stage == "all" else [a.stage]
     for st in stages:
         {"prepare": lambda: prepare(cfg), "sample": lambda: sample(cfg, a.workers), "template": lambda: template(cfg),
