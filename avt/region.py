@@ -634,7 +634,10 @@ def package(cfg, outdir):
                 zz["tiles"] += 1
                 zz["bytes"] += len(data)
             meta = {
-                "format": FORMAT, "format_version": FORMAT_VERSION, "layer": layer, "layer_version": 1,
+                # "format" is the tile format (TileJSON/MBTiles style, as the released rail and roads layers write
+                # it); the package id lives in "map_format" (docs/FORMAT.md changelog)
+                "format": LAYER_FILES[layer][3].lower(), "map_format": FORMAT, "format_version": FORMAT_VERSION,
+                "layer": layer, "layer_version": 1,
                 "encoding": LAYER_FILES[layer][2],
                 "cell": {"z": c, "x": x, "y": y, "kind": "cell" if c == cz else "overview",
                          "bounds_wgs84": [round(w, 7), round(s, 7), round(e, 7), round(n, 7)],

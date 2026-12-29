@@ -5,8 +5,9 @@ addressed by coordinates alone. `avt.region` (this repo) writes cells; the
 avioweave-maps collection (private on Forgejo for now; planned public home github.com/avioweave/maps) stores them; AvioWeave Sim reads
 them. Anything that can read PMTiles, PNG and JSON can use them.
 
-Status: format 1, introduced with avioweave-terrain 0.2.0. Readers check `format` and `format_version` in archive
-metadata (and `index.json`) and refuse a major version they do not know. New optional keys may be added within
+Status: format 1, introduced with avioweave-terrain 0.2.0. Readers check `map_format` (the package id,
+`avioweave-map-package`) and `format_version` in archive metadata and in `index.json`, and refuse a major version
+they do not know. New optional keys may be added within
 format 1; readers ignore keys they do not know.
 
 ## Tiles and the pyramid
@@ -70,7 +71,8 @@ or aerial imagery layers are not accepted (privacy).
 
 ```jsonc
 {
-  "format": "avioweave-map-package", "format_version": 1,
+  "format": "png",                       // tile format, TileJSON/MBTiles style: "png" for material, "pbf" for MVT layers
+  "map_format": "avioweave-map-package", "format_version": 1,
   "layer": "material", "layer_version": 1, "encoding": "png-indexed-8bit",
   "cell": {"z": 11, "x": 579, "y": 783, "kind": "cell" | "overview",
            "bounds_wgs84": [west, south, east, north], "sw_corner": [lat, lon],
@@ -132,6 +134,16 @@ and NLCD, so they are an ODbL **derivative database**: publish them under the OD
 Cells hold material classes only: no photos, no color tint, no addresses, no names. Building outlines appear as roof
 classes only where OpenStreetMap already maps the building. (`avt.region` can compute a ~7 m color tint for local
 experiments; it is never packaged.)
+
+## Format changelog
+
+- **format 1, label fix (avioweave-terrain 0.4.0 era).** The first draft of this page put the package id in the
+  metadata key `format`. The rail layer (released in avioweave-terrain 0.3.0) already used `format` for the tile format
+  (`"pbf"`, the TileJSON/MBTiles convention), and the roads and markings layers (0.4.0) followed it and carry the
+  package id in a separate `map_format` key. This page now matches what is released: `format` = tile format
+  (`png` / `pbf`), `map_format` = `avioweave-map-package`, `format_version` = 1. `index.json` uses `map_format` too.
+  Rail archives written by 0.3.0 have `format: "pbf"` and no `map_format`; readers and the avioweave-maps validator
+  accept that combination for the `rail` layer only.
 
 ## Writing cells
 
