@@ -31,6 +31,20 @@ come from [docs/PILOT.md](docs/PILOT.md) and are checked against OSM only, not a
 |---|---|
 | ![Downtown material map](docs/pilot/downtown_material.png) | ![Forested rural material map](docs/pilot/rural_forest_material.png) |
 
+## Rail layer: tracks, switches, yards and bridges (0.3.0)
+
+`python -m avt.rail.run all configs/warren_rail.example.json <out dir>` searches the NAIP imagery along the open rail
+maps (OpenStreetMap, FRA North American Rail Network) for individual tracks, and writes a **track graph**: every
+track as a smooth centerline with its type (main, siding, yard, spur, crossover), switches with side and an estimated
+turnout number, parallel-track groups, yards, level crossings and bridges, each marked `mapped`, `detected` or
+`both`. Newly detected tracks are flagged for review, never silently trusted. Output: one `rail/graph.json` per
+region plus one `rail.pmtiles` archive per map cell ([docs/FORMAT-rail.md](docs/FORMAT-rail.md)).
+
+Warren County: 103 km of track, 57 switches, 2 yards, 21 bridges; 59% of mapped track confirmed in the imagery, 7
+short new tracks added for review. Method, numbers and an honest accuracy check: [docs/RAIL.md](docs/RAIL.md).
+
+![Material map of the Virginia Inland Port yard with the track graph drawn on it: eight tracks side by side and the switches of the yard ladder](docs/rail/rail_vip_yard_material_tracks.png)
+
 ## Quick start
 
 Python 3 (tested on 3.14), CPU only.
@@ -75,7 +89,8 @@ Nothing downloaded is committed. The current pipeline reads USDA NAIP (public do
 NLCD (public domain), so anything built with it must carry:
 
 > Imagery: USDA Farm Service Agency, NAIP (public domain). Map data © OpenStreetMap contributors (ODbL,
-> https://www.openstreetmap.org/copyright). Land cover: NLCD 2021, USGS / MRLC.
+> https://www.openstreetmap.org/copyright). Land cover: NLCD 2021, USGS / MRLC. The rail layer also reads US DOT
+> FRA / FHWA data (BTS NTAD, public domain).
 
 Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many boxes.
 
@@ -94,6 +109,7 @@ avt/vector.py     OSM (Overpass) and NLCD rasters on the NAIP grid
 avt/classify.py   12-class rules, water cue, majority filter, mode downsample
 avt/render.py     palette PNGs, tint WebPs, preview page, sizes.json
 avt/pipeline.py   one box end to end + OSM check
+avt/rail/         rail layer: guide maps, straightened strips, track detector, track graph, cell archives, review images
 scripts/          stats.py (feature percentiles), view.py (side-by-side crops into out/)
 configs/          example boxes (Warren County, VA)
 tests/            offline unit tests

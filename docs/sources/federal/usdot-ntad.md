@@ -10,7 +10,7 @@
 | Cadence | NTAD layers are refreshed as the source inventories update (crossings and bridges yearly or more often) |
 | License | Public domain. Item license text: "This NTAD dataset is a work of the United States government as defined in 17 U.S.C. § 101 and as such are not protected by any U.S. copyrights. This work is available for unrestricted public use." |
 | Credit line | Rail and crossings: U.S. DOT Federal Railroad Administration (FRA); bridges: Federal Highway Administration (FHWA); distributed by the Bureau of Transportation Statistics (BTS), NTAD. (Each item's access information asks for this acknowledgment.) |
-| Status | **in development** (railroad detection guide lines, grade separations, bridges) |
+| Status | **used** by the rail layer (0.3.0): railroad detection guide lines, grade separations, bridges ([RAIL.md](../../RAIL.md)) |
 | Checked | 2026-12-29 via `https://www.arcgis.com/sharing/rest/content/items/<id>?f=json` (`licenseInfo`, `accessInformation`) |
 
 ## How to download

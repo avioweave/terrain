@@ -24,7 +24,7 @@ def patch(r, g, b, n, h=40, w=40):
 
 class ClassifyTests(unittest.TestCase):
     def test_version(self):
-        self.assertEqual(avt.__version__, "0.1.1")
+        self.assertEqual(avt.__version__, "0.3.0")
 
     def test_twelve_materials(self):
         self.assertEqual(len(C.MATERIALS), 12)

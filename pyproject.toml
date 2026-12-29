@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "avioweave-terrain"
-version = "0.1.1"
+version = "0.3.0"
 description = "Turns USDA NAIP aerial imagery and open map data into small material tiles for browser flight sims."
 readme = "README.md"
 license = "MIT"
@@ -21,6 +21,7 @@ dependencies = [
     "requests",
     "scipy",
     "shapely",
+    "pmtiles",
 ]
 
 [project.urls]
@@ -28,4 +29,4 @@ Homepage = "https://github.com/avioweave/terrain"
 "AvioWeave Sim" = "https://github.com/avioweave/sim"
 
 [tool.setuptools]
-packages = ["avt"]
+packages = ["avt", "avt.rail"]

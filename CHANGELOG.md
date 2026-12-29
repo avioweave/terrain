@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 (2026-12-29)
+
+Rail layer (`avt/rail`, `python -m avt.rail.run`): railroad track detection in NAIP guided by open rail maps.
+
+- Guide maps: OSM railways (Overpass), FRA North American Rail Network lines and nodes, FRA crossing inventory and
+  FHWA NBI (BTS NTAD, public domain); search corridors 40 m each side, wider in yards.
+- Straightened 0.3 m NAIP strips along each corridor (range reads, cached locally with a size cap, never published).
+- Track detector: a cross-section template learned from the region's mapped tracks, along-track averaging at small
+  slopes (finds tracks that diverge), NDVI and shadow gates, peak linking into track curves.
+- Track graph: mapped graph confirmed by detection, new tracks spliced in at switches (side, diverging angle,
+  turnout number estimate), parallel groups, sidings, crossovers, yards, level crossings, bridges (OSM tags, FRA
+  "RR Over", river crossings); new tracks flagged for review; unconnected detections kept as candidates only.
+- Output: `rail/graph.json`, `rail/tracks.geojson` and one `rail.pmtiles` (MVT) archive per z11 cell with stable
+  edge, node and portal ids (`docs/FORMAT-rail.md`); review overlays on material maps (`docs/rail/`).
+- Warren County, Virginia results and accuracy: `docs/RAIL.md`.
+
 ## 0.1.1 (2026-12-29)
 
 Documentation: data sources and credits.

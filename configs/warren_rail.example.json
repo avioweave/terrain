@@ -1,0 +1,9 @@
+{
+  "id": "us-va-warren-county",
+  "name": "Warren County, Virginia",
+  "boundary": "data/county-51187.geojson",
+  "pad_m": 800,
+  "cell_zoom": 11,
+  "cache_cap_gb": 4,
+  "note": "boundary: Census county outline (any GeoJSON polygon works; or give \"bbox\": [west, south, east, north])"
+}
