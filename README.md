@@ -69,13 +69,13 @@ road, asphalt lot, concrete, dark roof, light roof, gravel (`avt/classify.py`).
 
 ## Data sources and licenses
 
-Details, item ids and checksums: [docs/DATA.md](docs/DATA.md). Nothing downloaded is committed.
+Every source this project uses or has checked, with its license, how it was verified, the credit line and how to
+download it, is in [docs/sources/](docs/sources/README.md), grouped by federal, state, county, town and organization.
+Nothing downloaded is committed. The current pipeline reads USDA NAIP (public domain), OpenStreetMap (ODbL) and
+NLCD (public domain), so anything built with it must carry:
 
-| Source | Used for | License |
-|---|---|---|
-| USDA NAIP, 4-band | the imagery that gets classified | Public domain (USDA Farm Service Agency). The code reads it from Microsoft Planetary Computer's `naip` collection, whose metadata says "proprietary"; that is Planetary Computer's generic label, not a USDA restriction. |
-| OpenStreetMap via Overpass | roads, buildings, parking, water, woods | ODbL. Map data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Material maps built with OSM are derived data and must carry this credit. |
-| NLCD 2021 Land Cover (MRLC) | weak forest / crop prior | Public domain (USGS / MRLC) |
+> Imagery: USDA Farm Service Agency, NAIP (public domain). Map data © OpenStreetMap contributors (ODbL,
+> https://www.openstreetmap.org/copyright). Land cover: NLCD 2021, USGS / MRLC.
 
 Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many boxes.
 
@@ -83,6 +83,8 @@ Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many bo
 
 Public files in this repo show aerial photos only of non-residential ground (forest, fields, the airport). Town and
 rural examples are published as material maps only. Please keep to that if you contribute screenshots.
+Addresses, parcels, owner names and labeled homes never go in public files either, even from open data; see
+[docs/sources/README.md](docs/sources/README.md#privacy-rule).
 
 ## Layout
 

@@ -1,0 +1,49 @@
+# OpenStreetMap
+
+| | |
+|---|---|
+| Publisher | OpenStreetMap contributors; licensed by the OpenStreetMap Foundation (OSMF) |
+| Dataset | OpenStreetMap map data |
+| Landing page | https://www.openstreetmap.org/copyright |
+| Our access | Overpass API: `https://overpass-api.de/api/interpreter`, fallback `https://overpass.kumi.systems/api/interpreter`; bulk alternative: state extracts from https://download.geofabrik.de/ |
+| Format | Overpass JSON (`out geom`); PBF for bulk extracts |
+| Cadence | continuous edits; Overpass is minutes behind the main database; record the response's `osm3s.timestamp_osm_base` |
+| License | Open Data Commons Open Database License (ODbL) 1.0 |
+| Credit line | © OpenStreetMap contributors (link https://www.openstreetmap.org/copyright) |
+| Status | **used** (`avt/vector.py overpass`, `rasterize_osm`) |
+| Checked | 2026-12-29 (copyright page) |
+
+## License and how it was verified
+
+The copyright page says: "OpenStreetMap is open data, licensed under the Open Data Commons Open Database License
+(ODbL) by the OpenStreetMap Foundation (OSMF). ... You are free to copy, distribute, transmit and adapt our data, as
+long as you credit OpenStreetMap and its contributors. If you alter or build upon our data, you may distribute the
+result only under the same license." Overpass responses also carry: "The data included in this document is from
+www.openstreetmap.org. The data is made available under ODbL."
+
+What this means here: material maps built with OSM masks are a **derived database**; publish them under the ODbL with
+the credit line (the preview page shows it). Images rendered from them are "produced works" and need the credit too.
+OSMF's attribution guideline: https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
+
+## How to download
+
+`avt/vector.py` sends one Overpass query per box for `highway`, `building`, `natural=water`, `waterway`,
+`landuse=reservoir`, `amenity=parking`, `natural=wood` and `landuse=forest` ways (`out geom`), caches the JSON in
+`data/<name>.osm.json`, and retries on the fallback server. Set `AVT_USER_AGENT` to identify yourself if you run many
+boxes. For a whole county, a Geofabrik extract cut with `osmium extract -b <bbox>` is kinder to the public servers.
+
+## What we use
+
+Tags only for geometry classes: roads (buffered by a width per `highway` class), buildings, parking, water, woods.
+OSM is treated as authoritative for non-vegetated pixels it covers.
+
+## Known gaps
+
+- Coverage depends on volunteers: many rural buildings and driveways are missing; small streams are lines without
+  width; footprints can be offset from the imagery.
+- Road buffers include sidewalks and verges.
+
+## Privacy
+
+OSM objects can carry names, addresses (`addr:*`) and, on houses, occupants' business names. Don't keep `addr:*` or
+names of residential buildings in published files; the material maps keep no tags at all.
