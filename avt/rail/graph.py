@@ -189,6 +189,50 @@ def mapped_graph(src, proj, tracks, area):
     return g
 
 
+def heal_gaps(g, tol=12.0, log=print):
+    """Map data sometimes leaves a track end a few metres short of the track it joins (two OSM ways that should share a
+    node). A loose end (not a buffer stop, not the region border) within tol of another track is joined to it; the
+    join is recorded on the edge."""
+    inc = g.incident()
+    healed = 0
+    for nid in list(g.nodes):
+        n = g.nodes.get(nid)
+        if n is None or len(inc.get(nid, [])) != 1 or n.get("border") or n.get("osm_tagged") == "buffer_stop":
+            continue
+        own = inc[nid][0]
+        hit = g.nearest_edge(n["xy"], tol, exclude=(own,))
+        if not hit:
+            continue
+        d, hid = hit
+        # only close a gap that continues the track (a stub siding ending beside a parallel track is a real end)
+        e = g.edges[own]
+        xy = e["xy"] if e["a"] != nid else e["xy"][::-1]          # oriented toward the loose end
+        k = max(0, len(xy) - 6)
+        dv = _unit(xy[-1] - xy[k])
+        tl = LineString(g.edges[hid]["xy"])
+        q = tl.interpolate(tl.project(Point(n["xy"]))).coords[0]
+        v = (q[0] - n["xy"][0], q[1] - n["xy"][1])
+        if d > 2.0 and (v[0] * dv[0] + v[1] * dv[1]) < 0.7 * d:
+            continue
+        target = g.split(hid, n["xy"], kind="junction")
+        if target == nid:
+            continue
+        e = g.edges[own]
+        q = g.nodes[target]["xy"]
+        if e["a"] == nid:
+            e["a"] = target
+            e["xy"] = np.vstack([[q], e["xy"]])
+        else:
+            e["b"] = target
+            e["xy"] = np.vstack([e["xy"], [q]])
+        e.setdefault("notes", []).append(f"joined across a {d:.1f} m gap in the map data")
+        del g.nodes[nid]
+        inc = g.incident()
+        healed += 1
+    log(f"healed {healed} map gaps (loose ends within {tol:.0f} m of a track)")
+    return healed
+
+
 # ------------------------------------------------------------------------------------------------ detections
 def confirm(g, detected):
     """Per mapped edge: fraction of its length with a detection within CONFIRM_M; sets source/confidence."""

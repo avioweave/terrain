@@ -111,6 +111,25 @@ class TestGraph(unittest.TestCase):
         self.assertEqual(len(g.unconnected), 1)
         self.assertEqual(set(g.edges), {"m"})
 
+    def test_heal_gap_continues_track_but_keeps_stub_ends(self):
+        g = self.build()
+        # a branch drawn 6 m short of the main it joins (heading straight at it): joined
+        g.add_node("C", (500, 300), kind="end")
+        g.add_node("D", (500, 6), kind="end")
+        g.add_edge("br", "C", "D", line((500, 300), (500, 6), 60), kind="branch", source="mapped", mapped_by=[],
+                   bridge=False, bridge_structure=None, tunnel=False, name=None)
+        # a stub siding ending 4.5 m beside the main, parallel to it: a real end, left alone
+        g.add_node("E", (100, -4.5), kind="end")
+        g.add_node("F", (250, -4.5), kind="end")
+        g.add_edge("st", "E", "F", line((100, -4.5), (250, -4.5), 40), kind="siding", source="mapped", mapped_by=[],
+                   bridge=False, bridge_structure=None, tunnel=False, name=None)
+        self.assertEqual(GR.heal_gaps(g, log=lambda m: None), 1)
+        self.assertNotIn("D", g.nodes)
+        joined = g.edges["br"]["b"]
+        self.assertAlmostEqual(g.nodes[joined]["xy"][0], 500, delta=1)
+        self.assertIn("E", g.nodes)
+        self.assertIn("F", g.nodes)
+
     def test_parallel_groups_and_siding(self):
         g = self.build()
         # a passing siding 4.5 m to the right, joined at both ends

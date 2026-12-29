@@ -40,7 +40,7 @@ turnout number, parallel-track groups, yards, level crossings and bridges, each 
 `both`. Newly detected tracks are flagged for review, never silently trusted. Output: one `rail/graph.json` per
 region plus one `rail.pmtiles` archive per map cell ([docs/FORMAT-rail.md](docs/FORMAT-rail.md)).
 
-Warren County: 103 km of track, 57 switches, 2 yards, 21 bridges; 59% of mapped track confirmed in the imagery, 7
+Warren County: 103 km of track, 58 switches, 2 yards, 21 bridges; 59% of mapped track confirmed in the imagery, 7
 short new tracks added for review. Method, numbers and an honest accuracy check: [docs/RAIL.md](docs/RAIL.md).
 
 ![Material map of the Virginia Inland Port yard with the track graph drawn on it: eight tracks side by side and the switches of the yard ladder](docs/rail/rail_vip_yard_material_tracks.png)

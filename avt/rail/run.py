@@ -122,6 +122,7 @@ def build_graph(cfg):
     det = pickle.load(open(os.path.join(cfg["cache"], "detected.pkl"), "rb"))
     g = GR.mapped_graph(src, proj, g0["tracks"], area)
     log(cfg, f"graph: mapped {len(g.nodes)} nodes, {len(g.edges)} edges")
+    GR.heal_gaps(g, log=lambda m: log(cfg, m))
     GR.confirm(g, det)
     cands = GR.new_tracks(g, det, roads=GR.road_mask(src, proj), log=lambda m: log(cfg, m))
     added = GR.splice(g, cands)

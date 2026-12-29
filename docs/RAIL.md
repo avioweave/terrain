@@ -37,7 +37,9 @@ These are material maps (no photo).
    least 3.3 m apart (parallel tracks are ~4-4.6 m center to center) are linked into curves u(s), then mapped back
    to coordinates, deduplicated across chunk overlaps and corridors, and joined where they continue each other.
 5. **Graph** (`graph.py`). The mapped OSM graph (split at shared nodes and switches; NARN lines that OSM lacks are
-   added and snapped) is the base. A mapped edge is **seen** where detections lie within 2.5 m of it.
+   added and snapped) is the base. Loose track ends that stop a few metres short of the track they run into (two OSM
+   ways that should share a node) are joined, when the gap continues the track; a stub siding ending beside a parallel
+   track stays an end. A mapped edge is **seen** where detections lie within 2.5 m of it.
    A detection becomes a **new track** only if it is at least 3.8 m from every mapped track (US track centers are
    13 ft or more apart), off every OSM road surface (lane lines look like rails to the detector), at least 45 m long
    with a mean score of 0.72 or more, and its end meets an existing track when extended up to 35 m at an angle of
@@ -58,14 +60,15 @@ These are material maps (no photo).
 
 | | count |
 |---|---|
-| Graph | 201 nodes, 209 edges, 102.8 km of track |
+| Graph | 201 nodes, 211 edges, 102.8 km of track; main and branch lines form one connected network |
 | Mapped track seen in the imagery | 60.2 km of 101.9 km (59%) |
 | Newly detected tracks put in the graph (flagged for review) | 7 edges, 0.9 km |
 | Detected candidates touching no track (review only) | 70 |
-| Switches | 57 (50 from the maps, 7 placed by the detector) |
+| Switches | 58 (51 from the maps, 7 placed by the detector) |
+| Gaps in the map data closed | 2 (track ends a few metres short of the line they join; the west B-Line was cut off by one) |
 | Yards | 2 (Virginia Inland Port: 8 tracks side by side; a 4-track yard near Front Royal) |
 | Bridges | 21 (20 OSM-tagged, 1 inferred); none has a recorded structure type, so none is called a trestle |
-| Crossings | 62 listed level crossings, 4 unlisted, 13 rail over road, 10 road over rail, 24 water crossings |
+| Crossings | 63 listed level crossings, 4 unlisted, 13 rail over road, 10 road over rail, 24 water crossings |
 
 **Accuracy, checked by eye on the photo (not field truth):**
 
