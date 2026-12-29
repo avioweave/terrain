@@ -1,10 +1,13 @@
+<a href="https://avioweave.github.io/"><img src="https://avioweave.github.io/brand/avioweave-icon-rounded.svg" width="32" height="32" alt="AvioWeave" align="left"></a>
+
 # AvioWeave Terrain
 
 [![AvioWeave Terrain: from maps to flyable terrain. Three stacked layers of a river valley with an airstrip: an aerial photo, a flat material map and a rendered landscape at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
 Turns free USDA NAIP aerial imagery and open map data into small **material** maps and a low-resolution **color tint**
 for browser flight sims, for any US county. Part of the AvioWeave family; the first consumer is
-[AvioWeave Sim](https://github.com/avioweave/sim) ([live demo](https://avioweave.github.io/sim/)).
+[AvioWeave Sim](https://github.com/avioweave/sim) ([live demo](https://avioweave.github.io/sim/)). All AvioWeave libraries: https://github.com/avioweave and
+https://avioweave.github.io/
 
 Instead of shipping aerial photos, each 1 m ground cell is classified into one of 12 materials using NAIP's 4 bands
 (red, green, blue and near-infrared), OpenStreetMap roads/buildings/water, and NLCD land cover. The result is a
