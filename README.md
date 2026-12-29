@@ -52,6 +52,17 @@ short new tracks kept for review, 9 manual corrections. Method, numbers and an h
 
 ![Material map of the Virginia Inland Port yard with the track graph drawn on it: eight tracks side by side and the switches of the yard ladder](docs/rail/rail_vip_yard_material_tracks.png)
 
+### Signals and crossing safety (0.7.0)
+
+`python -m avt.rail.run signals configs/warren_rail.example.json <out dir>` adds crossing warning devices from the FRA
+crossing inventory, the signal territory of each line (FRA "track signaled"), and rule-based signals, whistle posts,
+mileposts, derails and switch stands, each marked **confirmed** or **inferred** with its rule, inputs and confidence.
+Rules are a data file per railroad or era; manual corrections can confirm, move, delete or add any of them. Output:
+`rail/signals.json` and one `signals.pmtiles` per map cell. Method, Warren County numbers and what to correct:
+[docs/SIGNALS.md](docs/SIGNALS.md).
+
+![Schematic of the Front Royal area: tracks colored green where the FRA lists the track as signaled, orange where it does not, brown where it reports no train traffic; filled dots for confirmed crossing devices and signals, rings for inferred signals, whistle posts, mileposts and switch stands](docs/rail/signals_front_royal.png)
+
 ## Quick start
 
 Python 3 (tested on 3.14), CPU only.
@@ -128,7 +139,8 @@ NLCD (public domain), so anything built with it must carry:
 
 > Imagery: USDA Farm Service Agency, NAIP (public domain). Map data © OpenStreetMap contributors (ODbL,
 > https://www.openstreetmap.org/copyright). Land cover: NLCD 2021, USGS / MRLC. The rail layer also reads US DOT
-> FRA / FHWA data (BTS NTAD, public domain).
+> FRA / FHWA data (BTS NTAD, public domain); the signals layer adds the FRA Highway-Rail Crossing Inventory (public
+> domain). Inferred signals, signs and devices are placed by rule, not surveyed.
 
 Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many boxes.
 

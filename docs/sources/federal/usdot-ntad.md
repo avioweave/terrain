@@ -34,6 +34,11 @@ the layer ids.
 ## Known gaps
 
 - NARN lines are generalized; they can sit several meters off the real track.
+- NARN has fields for signal system, PTC and train control (`SIGNAL`, `PTC`, `ATCS`), but they are empty for every
+  line in Warren County (checked 2026-12-29), so NARN cannot tell signaled from dark track here. The signals layer uses
+  the FRA crossing inventory's "track signaled" instead ([fra-crossing-inventory.md](fra-crossing-inventory.md)).
+- The NTAD crossings layer has positions and position type but no warning devices; the full current records are on
+  [fra-crossing-inventory.md](fra-crossing-inventory.md).
 - Crossing and bridge points are single points, not outlines.
 
 ## Privacy

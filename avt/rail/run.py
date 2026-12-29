@@ -14,6 +14,8 @@ Stages (each resumable; caches under AVT_CACHE or the config's `cache`):
             bridges
   write     <out>/rail/graph.json (whole region), <out>/rail/tracks.geojson (for viewers),
             <out>/cells/z11/<x>/<y>/rail.pmtiles (one archive per cell), <out>/rail/report.json
+  signals   signals and crossing safety (FRA crossing inventory, OSM, rules; docs/SIGNALS.md):
+            <out>/rail/signals.json, <out>/rail/signals.geojson, <out>/cells/z11/<x>/<y>/signals.pmtiles
 """
 import argparse
 import hashlib
@@ -283,19 +285,26 @@ def export(cfg, outdir):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("stage", choices=["prepare", "sample", "template", "detect", "graph", "write", "all"])
+    ap.add_argument("stage", choices=["prepare", "sample", "template", "detect", "graph", "write", "signals", "all"])
     ap.add_argument("config")
     ap.add_argument("out", nargs="?", default="out/rail-package")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--corrections", action="append", default=[], help="manual corrections GeoJSON (repeatable)")
+    ap.add_argument("--rules", help="signal rules JSON for the signals stage (default configs/rail-signals/na-freight-generic.json)")
     a = ap.parse_args(argv)
     cfg = load_config(a.config)
     if a.corrections:
         cfg["corrections"] = list(cfg.get("corrections") or []) + a.corrections
-    stages = ["prepare", "sample", "template", "detect", "graph", "write"] if a.stage == "all" else [a.stage]
+    stages = ["prepare", "sample", "template", "detect", "graph", "write", "signals"] if a.stage == "all" else [a.stage]
     for st in stages:
         {"prepare": lambda: prepare(cfg), "sample": lambda: sample(cfg, a.workers), "template": lambda: template(cfg),
-         "detect": lambda: detect(cfg), "graph": lambda: build_graph(cfg), "write": lambda: export(cfg, a.out)}[st]()
+         "detect": lambda: detect(cfg), "graph": lambda: build_graph(cfg), "write": lambda: export(cfg, a.out),
+         "signals": lambda: _signals(cfg, a.out, a.rules)}[st]()
+
+
+def _signals(cfg, out, rules):
+    from . import signals as SG
+    SG.build(cfg, out, rules, log=lambda m: log(cfg, m))   # config `corrections` (incl. --corrections) already merged
 
 
 if __name__ == "__main__":

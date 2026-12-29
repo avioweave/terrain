@@ -136,6 +136,12 @@ Virginia at 1 ft (some urban areas 6 in and 3 in); the "most recent" service mix
 This repo uses NAIP instead (four bands with near-infrared, and the same source in every state). AvioWeave Sim uses the
 VBMP "most recent imagery" tile service for its optional photo layer.
 
+Signals review (0.7.0): the VBMP 2022 3-inch (7.5 cm) county tiles (`DO_N17_<sheet>.2022.tif`, Virginia State Plane
+North, US feet, EPSG:2283; downloaded for the town area) are used to **look** for signal masts, signal bridges and
+crossing gates near the inferred positions. Visible structures are entered as manual corrections with the tile name
+in `evidence` (Warren County: one signal cantilever on the Hagerstown District). The photo crops stay private and are
+never published (they show houses near the track).
+
 ## Known gaps
 
 - Coverage and attributes vary by locality; some localities submit rarely or not at all.

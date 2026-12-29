@@ -26,9 +26,10 @@ and never published (privacy rule below); **not used** = evaluated and rejected.
 | US Census TIGERweb / TIGER/Line, ACS | federal | county outline for whole-region runs; area-level building era | public domain | U.S. Census Bureau | in development | [federal/us-census.md](federal/us-census.md) |
 | NPS National Register (NRHP) and the Front Royal Historic District nomination | federal | historic district outline and period (facts only) | public domain (facts); nomination may contain third-party copyright | National Park Service, National Register of Historic Places | in development | [federal/nps-national-register.md](federal/nps-national-register.md) |
 | US DOT NTAD: FRA rail network and crossings, FHWA bridges | federal | railroad guide lines, grade separations, bridges | public domain | U.S. DOT FRA / FHWA, BTS NTAD | in development | [federal/usdot-ntad.md](federal/usdot-ntad.md) |
+| FRA Highway-Rail Crossing Inventory, current records (data.transportation.gov m2f8-22s6) | federal | crossing warning devices, track signaled, timetable speed, mileposts, quiet zones (signals layer) | public domain | Crossing inventory: U.S. DOT Federal Railroad Administration (FRA), Form 6180.71 | used | [federal/fra-crossing-inventory.md](federal/fra-crossing-inventory.md) |
 | VGIN Virginia Base Mapping Program (VBMP): building footprints, road centerlines, administrative boundaries | state | footprints, road geometry, county and town outlines | CC0 1.0 | Virginia Geographic Information Network (VGIN), VBMP | available | [state/vgin-vbmp.md](state/vgin-vbmp.md) |
 | VBMP address points and parcels | state | matching only (e.g. "does this street have addresses") | CC0 1.0 | (not published) | internal only | [state/vgin-vbmp.md](state/vgin-vbmp.md#address-points-and-parcels-internal-only) |
-| VBMP orthoimagery | state | not used here (NAIP is used instead) | public, with credit and a "general information only" note | Virginia Geographic Information Network, Commonwealth of Virginia | available | [state/vgin-vbmp.md](state/vgin-vbmp.md#orthoimagery) |
+| VBMP orthoimagery | state | not classified here (NAIP is used instead); the 2022 3-inch tiles are looked at to confirm signal masts and bridges, entered as manual corrections (crops stay private) | public, with credit and a "general information only" note | Virginia Geographic Information Network, Commonwealth of Virginia | used (review) | [state/vgin-vbmp.md](state/vgin-vbmp.md#orthoimagery) |
 | OpenStreetMap | organization | roads, buildings, parking, water, woods; road centerlines, runways, taxiways and aprons the road outlines start from | ODbL 1.0 | © OpenStreetMap contributors | used | [organization/openstreetmap.md](organization/openstreetmap.md) |
 | Overture Maps Foundation buildings | organization | footprints and heights where OSM and VGIN have none | ODbL 1.0 (buildings theme) | © OpenStreetMap contributors, Overture Maps Foundation | in development | [organization/overture-maps.md](organization/overture-maps.md) |
 | Microsoft: Global ML Building Footprints; Planetary Computer (host) | organization | footprints (through Overture); NAIP hosting | ODbL inside Overture / CDLA Permissive 2.0 direct; NAIP itself is public domain | Microsoft (through Overture's credit) | used (host) / in development | [organization/microsoft.md](organization/microsoft.md) |
@@ -43,7 +44,9 @@ Anything built with the current pipeline (NAIP + OSM + NLCD) must carry at least
 > https://www.openstreetmap.org/copyright). Land cover: NLCD 2021, USGS / MRLC.
 
 Material maps built with OSM are a derived database and are published under the ODbL. Add a line for every other
-source on this page that a build actually reads.
+source on this page that a build actually reads. The rail signals layer adds: "Crossing inventory: U.S. DOT Federal
+Railroad Administration (FRA). Inferred signals, signs and devices are placed by avioweave-terrain rules, not
+surveyed."
 
 ## Evaluated, not used
 
@@ -61,6 +64,8 @@ source can be re-evaluated.
 | VDOT Virginia Roads (speeds, lanes, traffic counts) | state | road attributes | liability disclaimer only, no reuse grant (terms silent) | VDOT | - |
 | Virginia DHR VCRIS (surveyed historic buildings) | state | building dates | "for reference only"; full data needs an account or paid request | DHR | - |
 | Google Maps / Street View | organization | imagery, facades | terms forbid caching and derived data | - | - |
+| Mapillary street photos | organization | street-level photos near crossings and signals | CC BY-SA 4.0 (share-alike on anything derived); API needs a personal token; used only as a hint where to look | Mapillary / the contributor | [organization/mapillary.md](organization/mapillary.md) |
+| Railroad timetables, special instructions, track charts, rulebooks | organization | signal locations, speeds, operating rules | copyrighted or not public | the railroad | [../SIGNALS.md](../SIGNALS.md) |
 
 ## Privacy rule
 

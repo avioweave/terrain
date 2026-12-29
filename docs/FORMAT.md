@@ -57,6 +57,7 @@ needs (for example, skip `markings` when flying high).
 | `rail` | MVT, gzip (`pbf`) | track graph | released 0.3.0, docs/FORMAT-rail.md |
 | `roads` | MVT, gzip (`pbf`) | road surface outlines, centerlines, pavement color, paved areas | released 0.4.0, docs/ROADS.md section 4 |
 | `markings` | MVT, gzip (`pbf`) | painted lines and symbols | released 0.4.0, docs/ROADS.md section 4 |
+| `signals` | MVT, gzip (`pbf`) | railroad signals, crossing devices, whistle posts, mileposts, derails, signal territory (each confirmed or inferred) | released 0.7.0, docs/FORMAT-rail.md "Signals layer" |
 
 Vector layers use the same cells, the same z/x/y pyramid (coarser zooms carry thinned or simplified features) and
 the same missing-tile rule. A new layer is proposed by adding a row here with its encoding and metadata keys. Photo

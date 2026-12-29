@@ -106,6 +106,13 @@ geometry kept where NAIP shows the track on it); the tip was a hint of where to 
   unconnected there is an 80 m FRA NARN yard arc west of the yard; NAIP and the state orthophoto show three to four
   tail tracks there that OSM does not map, so that gap needs a traced `track` correction, not a gap rule.
 
+## Signals and crossing safety (0.7.0)
+
+`python -m avt.rail.run signals ...` adds crossing warning devices (from the FRA crossing inventory), signal
+territory per line (FRA "track signaled"), and rule-based signals, whistle posts, mileposts, derails and switch
+stands, each marked confirmed or inferred. Method, rules, Warren County numbers and what a person who knows the line
+could correct: [SIGNALS.md](SIGNALS.md). Format: [FORMAT-rail.md](FORMAT-rail.md#signals-layer-signals).
+
 ## Limits
 
 - 0.3 m NAIP shows a track as a dark band in bright ballast; it does not resolve the rails or ties, so frog angles

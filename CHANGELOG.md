@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0 (2026-12-29)
+
+Rail layer: signals and crossing safety, public facts first, then inference.
+
+- `avt/rail/signals.py` (`python -m avt.rail.run signals ...`, also part of `all`): reads the full FRA Highway-Rail
+  Crossing Inventory (current records, data.transportation.gov `m2f8-22s6`, public domain; contacts, narratives and
+  private road names dropped) and OSM railway detail nodes, then places crossing device assemblies, home / approach /
+  intermediate / dwarf signals, whistle posts, mileposts, derails, switch stands and yard limit signs. Every feature
+  carries `status` (confirmed / inferred), `position`, `source`, `rule`, `confidence` (low / medium / high), `inputs`
+  and `why`. Lines are `signaled` / `dark` / `unknown` from the FRA "track signaled" field at nearby crossings; no
+  signals are drawn where no source says the track is signaled.
+- Data-driven rules, one file per railroad or era: `configs/rail-signals/na-freight-generic.json` and
+  `na-freight-dark.json` (no wayside block signals). Rule ids and references in `docs/SIGNALS.md`.
+- Corrections (same GeoJSON file as the track corrections): new kinds `signal` and `wayside` (add / confirm / move /
+  delete), `territory` (signal system per line), and crossing equipment counts plus `quiet_zone` on `crossing`. The
+  graph stage ignores the new kinds.
+- Output: `rail/signals.json`, `rail/signals.geojson`, `rail/signals.sha256` and the map-package layer `signals`
+  (`cells/z11/<x>/<y>/signals.pmtiles`, layers `rail_signals` and `rail_territory`; docs/FORMAT-rail.md).
+- Warren County, Virginia: 66 level crossings (63 with FRA records, 14 of them missing from the track graph), 116
+  confirmed and 6 inferred crossing assemblies; Hagerstown District and the B-Line east of Front Royal signaled, the
+  B-Line west dark (mostly out of service) per FRA, system (CTC/ABS) unknown; 4 confirmed signals (2 OSM, 2 on a
+  cantilever seen on VBMP 2022 imagery) and 57 inferred; 34 whistle posts, 42 mileposts, 9 derails, 40 switch stands,
+  all inferred.
+- Sources: new `docs/sources/federal/fra-crossing-inventory.md` and `organization/mapillary.md` (evaluated: token and
+  share-alike, manual follow-up); NTAD, OSM and VBMP pages updated.
+
 ## 0.6.0 (2026-12-29)
 
 Whole-region runs and the AvioWeave maps format (docs/FORMAT.md, format 1).

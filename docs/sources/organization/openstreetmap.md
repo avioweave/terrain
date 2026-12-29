@@ -44,6 +44,14 @@ starting point: the paved edges, the re-centered line and the outline come from 
 `aeroway`, `width`, `lanes`, `oneway`, `surface`, `service`, `access`, `tunnel`, `covered`, `area`, `parking`. The
 road and markings layers are derived from OSM and carry the ODbL credit like the material tiles.
 
+Signals layer (`avt/rail/signals.py`, since 0.7.0): one more Overpass query for railway detail nodes
+(`railway` = signal / milestone / derail / crossing / level_crossing / switch / buffer_stop, plus any node with
+`railway:signal:direction` or `crossing:barrier`), cached as `osm_rail_detail.geojson`. In Warren County (checked
+2026-12-29) OSM has 2 `railway=signal` nodes with no detail tags, no mileposts, no derails, and 120 level crossing nodes (county plus margin)
+without any `crossing:*` device tags, so the device data comes from the FRA inventory. The rail ways carry
+`usage`, `service`, `operator`, `railway:traffic_mode=freight` on some ways; none has `maxspeed` or
+`railway:signal:*` / train protection tags.
+
 ## Known gaps
 
 - Coverage depends on volunteers: many rural buildings and driveways are missing; small streams are lines without

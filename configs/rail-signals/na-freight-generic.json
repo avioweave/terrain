@@ -1,0 +1,68 @@
+{
+  "id": "na-freight-generic",
+  "name": "Generic North American freight railroad, present day (rule of thumb, not a railroad's own standard)",
+  "note": "Distances in meters, speeds in mph. Every number here is a typical value chosen for a plausible layout; none is taken from a railroad's timetable, special instructions or signal plans. Copy this file per railroad or era and change the numbers (docs/SIGNALS.md).",
+  "territory": {
+    "running_types": ["main", "branch"],
+    "inherit_types": ["siding", "crossover", "yard", "spur", "industry"],
+    "max_extend_m": 8000,
+    "unknown_mode": "none",
+    "out_of_service_speed_mph": 0
+  },
+  "braking": {
+    "decel_mps2": 0.15,
+    "reaction_s": 10,
+    "min_m": 1200,
+    "max_m": 4000,
+    "default_speed_mph": 25
+  },
+  "signaled": {
+    "home_offset_m": 60,
+    "cp_merge_m": 400,
+    "block_target_m": 3200,
+    "no_intermediate_max_m": 4000,
+    "merge_approach_m": 500,
+    "short_gap_factor": 0.8,
+    "avoid_crossing_m": 40,
+    "avoid_shift_max_m": 300,
+    "dwarf_leg_types": ["yard"],
+    "controlled_leg_types": ["main", "branch", "siding", "crossover", "yard"]
+  },
+  "dark": {
+    "yard_limit_signs": true,
+    "yard_limit_extend_m": 300
+  },
+  "common": {
+    "side_offset_m": 3.0,
+    "adjacent_track_m": 6.5,
+    "whistle_post_m": 402,
+    "whistle_private": false,
+    "milepost_side_offset_m": 3.5,
+    "milepost_extend_m": 3000,
+    "derail_offset_m": 55,
+    "derail_leg_types": ["spur", "industry"],
+    "hand_thrown_leg_types": ["spur", "industry", "yard"],
+    "switch_stand_offset_m": 3.0
+  },
+  "crossing": {
+    "device_track_offset_m": 4.6,
+    "device_road_offset_m": 1.8,
+    "track_spacing_m": 4.5,
+    "advance_warning_m": 100,
+    "road_half_width_m": {"motorway": 7.0, "trunk": 6.0, "primary": 5.0, "secondary": 4.0, "tertiary": 3.5,
+                          "unclassified": 3.0, "residential": 3.0, "service": 2.5, "track": 2.0, "default": 3.0},
+    "public_road_classes": ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
+                            "motorway_link", "trunk_link", "primary_link", "secondary_link", "tertiary_link"],
+    "infer": [
+      {"id": "XR-1", "when": {"public": true, "track": ["main", "branch"]},
+       "devices": {"gates": 2, "flasher_pairs": 4, "bells": 1, "crossbucks": 2}, "confidence": "low",
+       "why": "public road over a main or branch line: most such crossings carry gates and flashing lights"},
+      {"id": "XR-2", "when": {"public": true, "track": ["siding", "spur", "industry", "yard", "crossover"]},
+       "devices": {"crossbucks": 2}, "confidence": "low",
+       "why": "public road over a low-speed side track: passive crossbucks are the minimum MUTCD Part 8 device"},
+      {"id": "XR-3", "when": {"public": false},
+       "devices": {"crossbucks": 2, "stop_signs": 2}, "confidence": "low",
+       "why": "private or service road: crossbucks with stop signs are the common private-crossing treatment"}
+    ]
+  }
+}

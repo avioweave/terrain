@@ -21,13 +21,23 @@ from shapely.geometry import LineString, Point, Polygon
 
 from .collect import resample
 
-KINDS = ("track", "switch", "bumper", "crossing", "bridge", "yard")
+KINDS = ("track", "switch", "bumper", "crossing", "bridge", "yard", "signal", "wayside", "territory")
+# kinds the track graph applies; signal / wayside / territory and crossing equipment are read by avt.rail.signals
+GRAPH_KINDS = ("track", "switch", "bumper", "crossing", "bridge", "yard")
 ACTIONS = {"track": ("auto", "confirm", "add", "delete", "join"), "switch": ("confirm",), "bumper": ("set",),
            "crossing": ("auto", "confirm", "add"), "bridge": ("set",), "yard": ("set",)}
-DEFAULT_ACTION = {"track": "auto", "switch": "confirm", "bumper": "set", "crossing": "auto", "bridge": "set", "yard": "set"}
+ACTIONS.update({"signal": ("add", "confirm", "move", "delete"), "wayside": ("add", "confirm", "move", "delete"),
+                "territory": ("set",)})
+DEFAULT_ACTION = {"track": "auto", "switch": "confirm", "bumper": "set", "crossing": "auto", "bridge": "set", "yard": "set",
+                  "signal": "add", "wayside": "add", "territory": "set"}
 GEOM = {"track": ("LineString",), "switch": ("Point",), "bumper": ("Point",), "crossing": ("Point",),
         "bridge": ("LineString",), "yard": ("Polygon",)}
 USAGE = ("active", "light", "disused", "unknown")
+GEOM.update({"signal": ("Point",), "wayside": ("Point",), "territory": ("LineString",)})
+SIGNAL_TYPES = ("home", "approach", "intermediate", "dwarf", "unknown")
+WAYSIDE_TYPES = ("whistle_post", "milepost", "yard_limit", "derail", "switch_stand")
+SIGNAL_SYSTEMS = ("ctc", "abs", "apb", "signaled", "dark", "unknown")
+EQUIPMENT = ("gates", "flasher_pairs", "cantilevers", "bells", "crossbucks", "stop_signs", "yield_signs")
 TRACK_TYPES = ("main", "branch", "siding", "yard", "spur", "crossover", "industry")
 FOLLOW_TOL_M = 3.0      # an edge counts as followed by a drawn line where it lies within this distance (plus half the
                         # spread of `tracks` > 1); tracks 4-5 m apart stay separate
@@ -75,8 +85,28 @@ def validate(fc):
         if u is not None and u not in USAGE:
             errs.append(f"{where}: usage must be one of {', '.join(USAGE)}")
         ty = p.get("type")
-        if ty is not None and ty not in TRACK_TYPES:
+        if k == "wayside":
+            if ty not in WAYSIDE_TYPES:
+                errs.append(f"{where}: wayside type must be one of {', '.join(WAYSIDE_TYPES)}")
+        elif ty is not None and ty not in TRACK_TYPES:
             errs.append(f"{where}: type must be one of {', '.join(TRACK_TYPES)}")
+        st = p.get("signal_type")
+        if st is not None and st not in SIGNAL_TYPES:
+            errs.append(f"{where}: signal_type must be one of {', '.join(SIGNAL_TYPES)}")
+        if k == "territory" and p.get("signal_system") not in SIGNAL_SYSTEMS:
+            errs.append(f"{where}: territory needs signal_system, one of {', '.join(SIGNAL_SYSTEMS)}")
+        for q in EQUIPMENT:
+            v = p.get(q)
+            if v is not None and not (isinstance(v, int) and not isinstance(v, bool) and 0 <= v <= 16):
+                errs.append(f"{where}: {q} must be an integer 0-16")
+        if p.get("quiet_zone") is not None and not isinstance(p["quiet_zone"], bool):
+            errs.append(f"{where}: quiet_zone must be true or false")
+        for q in ("direction_deg", "speed_mph"):
+            v = p.get(q)
+            if v is not None and not (isinstance(v, (int, float)) and 0 <= v <= 360):
+                errs.append(f"{where}: {q} must be a number (degrees 0-360 / mph)")
+        if k in ("signal", "wayside") and p.get("action") in ("move",) and not (p.get("target") or p.get("from")):
+            errs.append(f"{where}: move needs target (feature id) or from ([lon, lat] of the feature to move)")
         coords = g.get("coordinates")
         try:
             pts = [coords] if g.get("type") == "Point" else (coords[0] if g.get("type") == "Polygon" else coords)
@@ -428,6 +458,7 @@ def apply(g, feats, to_xy, log=print):
     def key(f):
         p = f["properties"]
         return (0 if p.get("action") == "delete" else 1, ORDER[p["kind"]])
+    feats = [f for f in feats if f["properties"]["kind"] in GRAPH_KINDS]   # the rest belong to avt.rail.signals
     for f in sorted(feats, key=key):
         p = f["properties"]
         gm = f["geometry"]
