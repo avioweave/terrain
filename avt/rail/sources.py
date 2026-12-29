@@ -17,7 +17,7 @@ import urllib.parse
 import urllib.request
 
 USER_AGENT = os.environ.get(
-    "AVT_USER_AGENT", "avioweave-terrain/0.3 (+https://github.com/lewismoten/avioweave-terrain)")
+    "AVT_USER_AGENT", "avioweave-terrain/0.3 (+https://github.com/avioweave/terrain)")
 NTAD = "https://services.arcgis.com/xOi1kZaI0eWDREZv/arcgis/rest/services/"
 NTAD_LAYERS = {
     "narn_lines": "NTAD_North_American_Rail_Network_Lines",
