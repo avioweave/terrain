@@ -4,7 +4,7 @@
 
 Turns free USDA NAIP aerial imagery and open map data into small **material** maps and a low-resolution **color tint**
 for browser flight sims, for any US county. Part of the AvioWeave family; the first consumer is
-[AvioWeave Sim](https://github.com/lewismoten/avioweave-sim) ([live demo](https://lewismoten.github.io/avioweave-sim/)).
+[AvioWeave Sim](https://github.com/avioweave/sim) ([live demo](https://avioweave.github.io/sim/)).
 
 Instead of shipping aerial photos, each 1 m ground cell is classified into one of 12 materials using NAIP's 4 bands
 (red, green, blue and near-infrared), OpenStreetMap roads/buildings/water, and NLCD land cover. The result is a

@@ -24,8 +24,8 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/lewismoten/avioweave-terrain"
-"AvioWeave Sim" = "https://github.com/lewismoten/avioweave-sim"
+Homepage = "https://github.com/avioweave/terrain"
+"AvioWeave Sim" = "https://github.com/avioweave/sim"
 
 [tool.setuptools]
 packages = ["avt"]

@@ -15,7 +15,7 @@ from shapely.ops import transform as shp_transform
 import pyproj
 
 USER_AGENT = os.environ.get(
-    "AVT_USER_AGENT", "avioweave-terrain/0.1.0 (+https://github.com/lewismoten/avioweave-terrain)")
+    "AVT_USER_AGENT", "avioweave-terrain/0.1.0 (+https://github.com/avioweave/terrain)")
 OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]
 
 ROAD_WIDTH_M = {"motorway": 12, "trunk": 11, "primary": 10, "secondary": 8, "tertiary": 7,
