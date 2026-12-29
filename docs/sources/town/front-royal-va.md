@@ -32,6 +32,9 @@ under a separate ArcGIS organization, so check it on its own.
 - Town boundary: VGIN administrative boundaries (CC0), see [../state/vgin-vbmp.md](../state/vgin-vbmp.md).
 - Zoning: none licensable. OpenStreetMap `landuse=*` areas can serve as a labeled land-use proxy, never called zoning.
 - Year built: NLCD impervious history (after 2001) and Census ACS block-group medians, never per-house dates in public.
+- Aerial photos: the town's portal publishes no imagery service of its own. The town's 3 in (7.6 cm) flights of 2015,
+  2018 and 2022 are upgrades flown in the state program (VBMP lets localities buy 6 in and 3 in) and VGIN
+  publishes them under CC0, so they are used from there: [../state/vgin-vbmp.md](../state/vgin-vbmp.md#orthoimagery).
 
 ## If permission is granted later
 

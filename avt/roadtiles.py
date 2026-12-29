@@ -188,10 +188,26 @@ def _rgb_int(c):
     return (int(c[0]) << 16) | (int(c[1]) << 8) | int(c[2])
 
 
-# Symbols checked by eye on the pilot boxes and good enough to place in the sim (docs/ROADS.md section 5). Symbols on
-# the open road (arrows, stop bars, crosswalks, words) were right only ~1 in 10 times at 0.3 m and stay out of the
-# package unless asked for; they remain in <box>.roads.json for review.
-PACKAGED_SYMBOLS = ("parking-stall-line", "tiedown-tee", "tiedown-anchor", "isa-blue-box", "hold-short-pattern-a")
+# Symbols checked by eye on the pilot boxes and good enough to place in the sim (docs/ROADS.md sections 5 and 6).
+# Continental (bar) crosswalks need leaf-off VBMP imagery to be found at all (82 % right at 1 ft, 96 % at 3 in); the
+# accessible-parking blue square only holds up on 6 in or sharper imagery (dark blue cars pass at 1 ft). Arrows, stop
+# bars, standard crosswalks and words stay out of the package unless asked for; they remain in <box>.roads.json.
+PACKAGED_SYMBOLS = ("parking-stall-line", "tiedown-tee", "tiedown-anchor", "isa-blue-box", "hold-short-pattern-a",
+                    "crosswalk-continental")
+# coarsest imagery (m per pixel) a packaged symbol may come from
+SYMBOL_MAX_RES_M = {"isa-blue-box": 0.2}
+
+
+IMAGERY_CREDIT = {
+    "naip": "USDA NAIP (public domain)",
+    "vbmp": "Virginia Geographic Information Network (VGIN), VBMP (CC0)",
+}
+
+
+def attribution_for(results):
+    """Credit line for the imagery the boxes were measured on (each roads.json records its source)."""
+    srcs = sorted({(r.get("naip") or {}).get("source", "naip") for r in results}) or ["naip"]
+    return "© OpenStreetMap contributors (ODbL); " + "; ".join(IMAGERY_CREDIT.get(s, s) for s in srcs)
 
 
 def build_layers(results, out_dir, meta, symbols=PACKAGED_SYMBOLS):
@@ -254,16 +270,18 @@ def build_layers(results, out_dir, meta, symbols=PACKAGED_SYMBOLS):
                 line.centroid.x, line.centroid.y)[1]
             marks.add("marking_line", line, props, f"L{r['fid']}", simplify=False, s_line=line,
                       s_factor=math.cos(math.radians(lat)))
+        res_m = (res.get("naip") or {}).get("resolution_m", 0.3)
         for m in res["instances"]:
             if symbols is not None and m["catalog_id"] not in symbols:
+                continue
+            if symbols is not None and res_m > SYMBOL_MAX_RES_M.get(m["catalog_id"], 99):
                 continue
             pt = M(Point(m["x"], m["y"]))
             props = {"fid": f"M{m['fid']}", "cid": m["catalog_id"], "rot": m["bearing"], "scale": m.get("scale", 1.0),
                      "sx": m.get("stretch_x", 1.0), "sy": m.get("stretch_y", 1.0), "color": m["color"],
                      "conf": m["confidence"], "src": m.get("source", "rule")}
             marks.add("marking_symbol", pt, props, f"M{m['fid']}", simplify=False)
-    attribution = "© OpenStreetMap contributors (ODbL); USDA NAIP (public domain)"
-    meta = dict(meta, attribution=attribution)
+    meta = dict(meta, attribution=attribution_for(results))
     idx_roads = write_archives(roads, "roads", out_dir, dict(meta, description="Road outlines, centers, color "
                                                                   "ramps and paved lots/aprons"))
     idx_marks = write_archives(marks, "markings", out_dir, dict(meta, description="Painted line runs and "

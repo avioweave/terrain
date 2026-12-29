@@ -5,9 +5,9 @@
 | Publisher | Virginia Geographic Information Network (VGIN), Virginia Department of Emergency Management (VDEM) |
 | Program | Virginia Base Mapping Program (VBMP): statewide layers aggregated from local government submissions |
 | Program page | https://vgin.vdem.virginia.gov/pages/base-mapping (hub page item `9ef6ad40b19f4850bb7f8e2284f7617b`) |
-| License | **CC0 1.0** for the statewide vector layers below (https://creativecommons.org/publicdomain/zero/1.0/). Orthoimagery: separate terms, see [Orthoimagery](#orthoimagery) |
+| License | **CC0 1.0** for the statewide vector layers below and for the orthoimagery (https://creativecommons.org/publicdomain/zero/1.0/); see [Orthoimagery](#orthoimagery) |
 | Credit line | Virginia Geographic Information Network (VGIN), Virginia Base Mapping Program. (CC0 needs no credit; we give it anyway, and thank the Virginia localities whose data it is built from.) |
-| Status | footprints, road centerlines, administrative boundaries: **available**; address points, parcels: **internal only** |
+| Status | footprints, road centerlines, administrative boundaries: **available**; orthoimagery: **used** (optional, roads and markings); address points, parcels: **internal only** |
 | Checked | 2026-12-29 |
 
 ## License and how it was verified
@@ -121,20 +121,87 @@ Delete working copies when the job is done. The VGIN Composite Geocoding Service
 
 ## Orthoimagery
 
-VBMP aerial imagery is **not** covered by the vector layers' CC0 statement. Its map service items (for example "VBMP
-2025 True Color imagery Web Mercator", item `100fbea5a987455b816ba5e2cefc8128`,
-`https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/VBMP2025_WGS/MapServer`) say: "Please credit
-the Virginia Geographic Information Network, Commonwealth of Virginia", plus the Code of Virginia 54.1-402(C) note:
-"Any determination of topography or contours, or any depiction of physical improvements, property lines or boundaries
-is for general information only and shall not be used for the design, modification, or construction of improvements
-to real property or for flood plain determination." The OpenStreetMap wiki page "Virginia/VBMP"
-(https://wiki.openstreetmap.org/wiki/Virginia/VBMP) says the VBMP geospatial program manager "has approved the
-imagery usage in OpenStreetMap as public domain data with citation 'Virginia Geographic Information Network'" (that
-approval was given for OpenStreetMap use). The 2025 flight covers the eastern half of
-Virginia at 1 ft (some urban areas 6 in and 3 in); the "most recent" service mixes years by region.
+| | |
+|---|---|
+| Product | VBMP orthoimagery: leaf-off, spring flights, ASPRS Class 1; four bands (red, green, blue, near-infrared) |
+| Resolution | 1 ft (0.3048 m) wherever a year flies; localities can buy 6 in and 3 in (0.076 m) upgrades |
+| License | **CC0 1.0** (VGIN data-usage page, quoted below) |
+| Credit line | Imagery: Virginia Geographic Information Network (VGIN), Virginia Base Mapping Program (VBMP), CC0 1.0 |
+| Required note | Code of Virginia 54.1-402(C), with anything that shows measurements: "Any determination of topography or contours, or any depiction of physical improvements, property lines or boundaries is for general information only and shall not be used for the design, modification, or construction of improvements to real property or for flood plain determination." |
+| Status | **used** (optional imagery source for roads and markings, `avt/vbmp.py`, since 0.8.0) |
+| Checked | 2026-12-29 |
 
-This repo uses NAIP instead (four bands with near-infrared, and the same source in every state). AvioWeave Sim uses the
-VBMP "most recent imagery" tile service for its optional photo layer.
+### License and how it was verified
+
+VGIN's "Clearinghouse VGIN Data Usage" page (https://vgin.vdem.virginia.gov/pages/cl-vgin-data-usage, hub page item
+`3541ffe285d142a7a3db0d95c23e1d6a`; read from the item's JSON because the page is rendered by JavaScript) says:
+
+> VGIN Orthoimagery Downloads and Orthoimagery REST services (True Color and Infrared) utilize a Creative Commons Zero
+> (CC0) data license. You may leverage these products in your operations without requesting permission. Credit where
+> necessary should be given to the Virginia Geographic Information Network (VGIN) and the Virginia Base Mapping Program
+> (VBMP). PLEASE NOTE: Pursuant to §54.1-402 subsection C of the Code of Virginia (quoted below), VBMP imagery in any
+> form is to be used as referenced by paragraph C.
+
+```sh
+curl -s 'https://www.arcgis.com/sharing/rest/content/items/3541ffe285d142a7a3db0d95c23e1d6a/data?f=json' | grep -o 'VGIN Orthoimagery Downloads[^"]*'
+```
+
+Supporting evidence: in 2021 the VBMP program manager wrote that "VBMP is public domain data and is not licensed" and
+asked for VGIN to be cited (a copy is on the OpenStreetMap wiki page https://wiki.openstreetmap.org/wiki/Virginia/VBMP).
+The imagery map-service items carry only the credit request and the 54.1-402(C) note in their descriptions; their
+`licenseInfo` is blank, so the data-usage page is the statement to cite. The download folder holds the same note
+(`PLEASE_READ_VBMP_Imagery_usage.txt`) plus a liability disclaimer.
+
+What CC0 allows here: download, keep, process, publish the imagery and anything derived from it (marking positions and
+shapes, outlines), commercially or not, with no permission needed. This project still never publishes photos of
+residential areas (privacy rule in [the index](../README.md#privacy-rule)); published products are derived vectors and
+non-residential crops only.
+
+### Which flight covers an area
+
+Each year flies part of the state; Warren County was flown in **spring 2026** at 1 ft (753 tiles, no upgrades) and the
+Town of Front Royal bought **3 in** in **2022** (263 tiles over about -78.225 to -78.141 W, 38.890 to 38.963 N) and
+2015 and 2018. The 2026 1 ft and the 2022 3 in are the best open imagery for the county (NAIP 2025 is 0.3 m, leaf-on).
+
+- Most recent imagery per tile, with year and product: map service
+  `https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/MostRecentImagery_WGS_Tile_Index/MapServer`
+  (layers per year), query with a point or box.
+- All years, with download links: `.../arcgis/rest/services/Download/VBMP_Imagery_Download_Tile_Index/MapServer`. Its
+  layer list is hidden; query a year as a dynamic layer (map layer ids: 2002 = 0, 2007 = 2, 2011 = 5, 2015 = 9,
+  2018 = 12, 2022 = 15, 2026 = 19). `python -m avt.vbmp tiles --bbox W,S,E,N [--year Y]` does this and prints
+  tile name, product, scale and the Box share link.
+
+### Downloading
+
+The download links (fields `TIF_Download`, `MrSID_Download`, `DTM_Download`) point to one public Box shared folder per
+year (no sign-in), arranged `<year>_TIF / North|South / 050|100|200 (3 in / 6 in / 1 ft) / <zone>_<block>` with one
+GeoTIFF + `.tfw` per tile: 5000 x 5000 px, four bands, uncompressed (1 ft tiles about 100 MB, 3 in tiles about
+140 MB), Virginia State Plane North or South, NAD83(HARN), US feet (EPSG:2924 / 2925).
+
+```sh
+python -m avt.vbmp fetch --bbox -78.26,38.91,-78.25,38.92 --year 2026 --dest /path/outside/the/repo   # one file at a time
+python -m avt.vbmp crop front_royal_airport --tiles /path/outside/the/repo --grid data/front_royal_airport.tif \
+    --res 0.3 --data data-vbmp                                                                       # on the NAIP grid
+```
+
+The crop step writes `<name>.tif` + `<name>.meta.json` on the CRS and bounds of an existing NAIP crop, so the roads
+step can read it in place of NAIP (`docs/ROADS.md`, section 6). Be polite: the fetcher pauses between files and stops
+above a size cap; never commit the tiles.
+
+### Web services (for viewing and tracing)
+
+Cached tiles of the most recent imagery, free, no key, with CORS headers for browser use:
+
+- XYZ / ArcGIS tiles: `https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/MostRecentImagery_WGS/MapServer/tile/{z}/{y}/{x}`
+  (Web Mercator, up to zoom 19; z19 is about 0.23 m on the ground at this latitude).
+- WMTS: `https://vginmaps.vdem.virginia.gov/arcgis/rest/services/VBMP_Imagery/MostRecentImagery_WGS/MapServer/WMTS/1.0.0/WMTSCapabilities.xml`
+- Single years: `.../VBMP_Imagery/VBMP<year>_WGS/MapServer` (true color) and `VBMP<year>_Infrared_WGS` (false color);
+  these caches stop at zoom 18, and their `export` endpoint only resamples the cache, so the 3 in detail is in the
+  downloaded tiles, not the services.
+
+### Older notes
+
+AvioWeave Sim's live server already shows the "most recent imagery" tiles as its optional photo layer.
 
 Signals review (0.7.0): the VBMP 2022 3-inch (7.5 cm) county tiles (`DO_N17_<sheet>.2022.tif`, Virginia State Plane
 North, US feet, EPSG:2283; downloaded for the town area) are used to **look** for signal masts, signal bridges and

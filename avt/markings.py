@@ -202,40 +202,84 @@ def line_runs(res):
 
 # ---------------------------------------------------------------------------------------------------- 2-D paint
 
-def _block_median(a, mask, block):
+def _block_median_grid(a, mask, block, strip_blocks=16):
+    """Median of `a` over `mask` in block x block cells -> (ceil(H/block), ceil(W/block)) float32; empty cells take
+    the nearest filled cell. Works a strip of cells at a time, so memory stays small for big rasters."""
+    import warnings
     H, W = a.shape
     hb, wb = math.ceil(H / block), math.ceil(W / block)
-    pad = np.full((hb * block, wb * block), np.nan, np.float32)
-    pad[:H, :W] = np.where(mask, a, np.nan)
-    blocks = pad.reshape(hb, block, wb, block).transpose(0, 2, 1, 3).reshape(hb, wb, -1)
-    with np.errstate(all="ignore"):
-        import warnings
-        with warnings.catch_warnings():
+    med = np.full((hb, wb), np.nan, np.float32)
+    for i0 in range(0, hb, strip_blocks):
+        i1 = min(hb, i0 + strip_blocks)
+        r0, r1 = i0 * block, min(H, i1 * block)
+        pad = np.full(((i1 - i0) * block, wb * block), np.nan, np.float32)
+        pad[:r1 - r0, :W] = np.where(mask[r0:r1], a[r0:r1], np.nan)
+        cells = pad.reshape(i1 - i0, block, wb, block).transpose(0, 2, 1, 3).reshape(i1 - i0, wb, -1)
+        with np.errstate(all="ignore"), warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
-            med = np.nanmedian(blocks, axis=2)
+            med[i0:i1] = np.nanmedian(cells, axis=2)
     nan = np.isnan(med)
     if nan.all():
-        return np.zeros((H, W), np.float32)
+        return np.zeros((hb, wb), np.float32)
     if nan.any():
         idx = ndimage.distance_transform_edt(nan, return_distances=False, return_indices=True)
         med = med[tuple(idx)]
+    return med
+
+
+def _block_median(a, mask, block):
+    """Full-size raster of the block medians (see _block_median_grid)."""
+    H, W = a.shape
+    med = _block_median_grid(a, mask, block)
     return np.repeat(np.repeat(med, block, 0), block, 1)[:H, :W]
 
 
-def paint_raster(naip, polys):
-    """Paint masks (white, yellow, blue) on the union of paved polygons, at NAIP resolution."""
+def _subtract_block_median(a, mask, block):
+    """a -= its block median, in place, one block row at a time (no full-size temporary)."""
+    H, W = a.shape
+    med = _block_median_grid(a, mask, block)
+    for i in range(med.shape[0]):
+        r0, r1 = i * block, min(H, (i + 1) * block)
+        a[r0:r1] -= np.repeat(med[i], block)[:W][None, :]
+
+
+BG_BLOCK_M = 3.0          # pavement background = median of 3 m blocks (10 px at 0.3 m)
+
+
+def paint_raster(naip, polys, rows=2048):
+    """Paint masks (white, yellow, blue) on the union of paved polygons, at the imagery's resolution.
+
+    Works in row bands so a 2 km box at 0.15 m (13,000 px square) fits in a few GB: only luma and yellowness are kept
+    as full float32 rasters (for the block-median background)."""
     pav = rasterio.features.rasterize([(mapping(p), 1) for p in polys if not p.is_empty],
                                       out_shape=(naip.h, naip.w), transform=naip.transform, dtype="uint8").astype(bool)
-    F = features(naip.bands)
-    base = pav & (F["ndvi"] < 0.15)
-    bgL = _block_median(F["L"], base, 10)
-    bgY = _block_median(F["yellow"], base, 10)
-    dL = F["L"] - bgL
-    dY = F["yellow"] - bgY
-    r, g, b = naip.bands[0], naip.bands[1], naip.bands[2]
-    paint = pav & (F["ndvi"] < 0.15) & (((dL > 28) & (F["chroma"] < 60)) | ((dY > 12) & (g - b > 20)))
-    blue = pav & (b - (r + g) / 2 > 25) & (F["ndvi"] < 0.1)
-    return {"pav": pav, "paint": paint & ~blue, "blue": blue, "dY": dY.astype(np.float32)}
+    H, W = naip.h, naip.w
+    L = np.empty((H, W), np.float32)
+    Y = np.empty((H, W), np.float32)
+    lowveg = np.empty((H, W), bool)       # ndvi < 0.15
+    lowveg2 = np.empty((H, W), bool)      # ndvi < 0.10
+    gray = np.empty((H, W), bool)         # chroma < 60
+    gmb = np.empty((H, W), bool)          # green - blue > 20 (yellow paint, not red cars)
+    blue_c = np.empty((H, W), bool)       # blue - (r + g) / 2 > 25
+    for y0 in range(0, H, rows):
+        sl = slice(y0, min(H, y0 + rows))
+        F = features(naip.bands[:, sl].astype(np.float32))
+        L[sl], Y[sl] = F["L"], F["yellow"]
+        lowveg[sl], lowveg2[sl] = F["ndvi"] < 0.15, F["ndvi"] < 0.1
+        gray[sl] = F["chroma"] < 60
+        r, g, b = (naip.bands[k, sl].astype(np.float32) for k in range(3))
+        gmb[sl] = g - b > 20
+        blue_c[sl] = b - (r + g) / 2 > 25
+        del F, r, g, b
+    base = pav & lowveg
+    block = max(4, int(round(BG_BLOCK_M / naip.res)))
+    _subtract_block_median(L, base, block)    # L becomes dL, Y becomes dY, in place
+    _subtract_block_median(Y, base, block)
+    del base
+    paint = pav & lowveg & (((L > 28) & gray) | ((Y > 12) & gmb))
+    blue = pav & blue_c & lowveg2
+    del L, gray, gmb, blue_c, lowveg2
+    return {"pav": pav, "paint": paint & ~blue, "blue": blue, "dY": Y}
 
 
 def blob_props(lab_slice, sl, res_m, x0, y0):
@@ -274,14 +318,15 @@ def split_comb(p, res_m):
     rows = rot.sum(axis=1)
     span = (rot.sum(axis=0) > 0).sum()
     line_rows = rows > 0.25 * max(span, 1)
-    line_rows = ndimage.binary_dilation(line_rows, np.ones(3))      # a slanted 1 px line spreads over 2-3 rows
+    k = max(3, int(round(0.9 / res_m)))                             # 3 px at 0.3 m
+    line_rows = ndimage.binary_dilation(line_rows, np.ones(k))      # a slanted thin line spreads over 2-3 rows
     rot[line_rows] = 0
-    rot = ndimage.binary_closing(rot, np.ones((3, 1))).astype(np.uint8)
+    rot = ndimage.binary_closing(rot, np.ones((k, 1))).astype(np.uint8)
     lab, n = ndimage.label(rot, structure=np.ones((3, 3)))
     out = []
     for i, sl in enumerate(ndimage.find_objects(lab)):
         ys, xs = np.nonzero(lab[sl] == i + 1)
-        if len(ys) < 4:
+        if len(ys) * res_m ** 2 < 0.36:                             # 4 px at 0.3 m
             continue
         length = (ys.max() - ys.min() + 1) * res_m
         width = (xs.max() - xs.min() + 1) * res_m
@@ -296,6 +341,75 @@ def split_comb(p, res_m):
         out.append({"x": float(ce), "y": float(cn), "bearing": (p["bearing"] + 90) % 180, "length": length,
                     "width": width, "segment": p.get("segment")})
     return out
+
+
+def stripes(mask, res_m, road_bearing):
+    """Parallel bars inside one blob, counted across the road: continental and ladder crosswalks (bars joined by the
+    two transverse lines of a ladder, or touching at 0.3 m) come out of the paint mask as one comb-shaped blob.
+    Returns (number of bars, median bar spacing m, extent across m, extent along m)."""
+    ys, xs = np.nonzero(mask)
+    if len(xs) < 10:
+        return 0, 0.0, 0.0, 0.0
+    e, n = xs * res_m, -ys * res_m
+    th = math.radians(road_bearing)
+    across = e * math.cos(th) - n * math.sin(th)
+    along = e * math.sin(th) + n * math.cos(th)
+    across -= across.min()
+    nb = int(across.max() / res_m) + 1
+    hist = np.bincount(np.minimum((across / res_m).astype(int), nb - 1), minlength=nb).astype(float)
+    hist = ndimage.uniform_filter1d(hist, 2)
+    on = hist > 0.5 * np.percentile(hist[hist > 0], 90)
+    runs = _runs_of(on)
+    centers = [(a + b) / 2 * res_m for a, b in runs if (b - a) * res_m >= 0.15]
+    if len(centers) < 3:
+        return len(centers), 0.0, float(across.max()), float(along.max() - along.min())
+    gaps = np.diff(centers)
+    return len(centers), float(np.median(gaps)), float(across.max()), float(along.max() - along.min())
+
+
+LADDER_MIN_REL_LUMA = 1.2    # crosswalk blob luma / median pavement luma of the box
+
+
+def _pavement_luma(naip, pav, step=7):
+    """Median luma of the paved pixels of the box (every `step`-th row and column)."""
+    b = naip.bands[:3, ::step, ::step].astype(np.float32)
+    L = 0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]
+    m = pav[::step, ::step]
+    return float(np.median(L[m])) if m.any() else float(np.median(L))
+
+
+def _blob_luma(naip, mask, sl):
+    b = naip.bands[:3, sl[0], sl[1]].astype(np.float32)
+    L = 0.299 * b[0] + 0.587 * b[1] + 0.114 * b[2]
+    return float(np.median(L[mask]))
+
+
+BLUE_MIN_REL_LUMA = 0.6   # blue paint luma / surrounding pavement luma (shadows and dark blue cars are below)
+
+
+def _relative_luma(naip, pav, p, ring_m=3.0):
+    """Median luma of a blob divided by the median luma of the pavement within ring_m around it."""
+    r0 = int(round((naip.y0 - p["mask_y0"]) / naip.res))
+    c0 = int(round((p["mask_x0"] - naip.x0) / naip.res))
+    h, w = p["mask"].shape
+    g = int(ring_m / naip.res)
+    R0, C0 = max(0, r0 - g), max(0, c0 - g)
+    R1, C1 = min(naip.h, r0 + h + g), min(naip.w, c0 + w + g)
+    bands = naip.bands[:3, R0:R1, C0:C1].astype(np.float32)
+    L = 0.299 * bands[0] + 0.587 * bands[1] + 0.114 * bands[2]
+    blob = np.zeros(L.shape, bool)
+    blob[r0 - R0:r0 - R0 + h, c0 - C0:c0 - C0 + w] = p["mask"]
+    ring = pav[R0:R1, C0:C1] & ~ndimage.binary_dilation(blob, iterations=2)
+    if blob.sum() == 0 or ring.sum() < 20:
+        return 1.0
+    return float(np.median(L[blob]) / max(np.median(L[ring]), 1.0))
+
+
+LOTLIKE_SERVICE = {"parking_aisle", "drive-through"}
+# road importance: a blob lying along a road of the same or higher rank is that road's line, not a cross marking
+NOMINAL_RANK = {"motorway": 6, "trunk": 5, "primary": 4, "secondary": 3, "tertiary": 2, "motorway_link": 3,
+                "trunk_link": 3, "primary_link": 3, "secondary_link": 2, "tertiary_link": 2, "unclassified": 1,
+                "residential": 1, "living_street": 1, "service": 0, "taxiway": 2, "taxilane": 1, "runway": 3}
 
 
 def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
@@ -316,8 +430,12 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
     run_tree = STRtree(run_lines) if run_lines else None
     stats = {"blobs": n, "noise": 0, "runway": 0, "vehicle_like": 0, "aircraft_like": 0, "longitudinal": 0,
              "too_big": 0, "taxiway_unmatched": 0}
-    bars, symbols, stalls = [], [], []
+    bars, symbols, stalls, ladders = [], [], [], []
+    pav_L = _pavement_luma(naip, pm["pav"])
     res_m = naip.res
+    # widest blob still taken for a lane-line dash (4-6 in paint). At 0.3 m blur makes dashes look 0.3-0.6 m wide;
+    # at 6 in or better they measure under 0.35 m, and continental crosswalk bars (12-24 in) must not be dropped
+    dash_w = 0.7 if res_m >= 0.25 else 0.35
     for i, sl in enumerate(slices):
         if sl is None:
             continue
@@ -348,6 +466,16 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
         # context: nearest road (bearing hint) and whether it sits in a lot / apron
         j = tree.nearest(pt)
         r = centers[j]
+        r_near = r
+        # where road outlines overlap (junctions, driveways crossing an arterial) the paint belongs to the most
+        # important road that covers it, not to whichever centerline is nearest: otherwise the arterial's lane
+        # dashes look transverse to a crossing driveway and become "stop bars"
+        cover = [centers[q] for q in tree.query(pt.buffer(1.0)) if road_polys[centers[q]["fid"]].contains(pt)]
+        if cover:
+            top = max(NOMINAL_RANK.get(o["class"], 0) for o in cover)
+            if NOMINAL_RANK.get(r["class"], 0) < top or not any(o is r for o in cover):
+                best = [o for o in cover if NOMINAL_RANK.get(o["class"], 0) == top]
+                r = min(best, key=lambda o: float(np.min(np.hypot(*(o["_center"] - [p["x"], p["y"]]).T))))
         d = np.hypot(*(r["_center"] - [p["x"], p["y"]]).T)
         k = int(np.argmin(d))
         tan = r["_tan"][k]
@@ -365,14 +493,25 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
                 if area_polys[q].contains(pt):
                     p["in_area"] = areas[q]["kind"]
                     break
+        # parking aisles and drive-throughs mapped as service roads behave like lots (stall lines, not stop bars)
+        p["lotlike"] = p["in_area"] == "parking" or r.get("service") in LOTLIKE_SERVICE
         p["mask"] = sub
         p["mask_x0"] = naip.x0 + sl[1].start * res_m
         p["mask_y0"] = naip.y0 - sl[0].start * res_m
         rel = angle_diff(p["bearing"], p["road_bearing"])
+        if (p["on_road"] and r["kind"] == "highway" and not p["lotlike"] and p["fill"] < 0.55 and p["area"] >= 2.0
+                and min(p["length"], p["width"]) >= 1.5 and p["color"] == "mutcd_white"):
+            k_bars, gap, span, depth = stripes(sub, res_m, p["road_bearing"])
+            # real crosswalk paint is much brighter than the box's typical pavement; sunlit asphalt between branch
+            # or power-line shadows only looks bright next to the shadows
+            if (k_bars >= 4 and 0.8 <= gap <= 2.2 and 1.5 <= depth <= 7.0
+                    and _blob_luma(naip, sub, sl) >= LADDER_MIN_REL_LUMA * pav_L):
+                ladders.append(dict(p, bars=k_bars, span=span, depth=depth))
+                continue
         if run_tree is not None and rel < 25 and any(run_lines[q].distance(pt) < 0.6 for q in run_tree.query(pt.buffer(0.6))):
             stats["longitudinal"] += 1          # a dash or a piece of an already detected line run
             continue
-        if p["elong"] > 4 and p["width"] < 0.7 and p["on_road"] and rel < 15 and not p["in_area"]:
+        if p["elong"] > 4 and p["width"] < dash_w and p["on_road"] and rel < 15 and not p["in_area"]:
             stats["longitudinal"] += 1          # lane-line pieces: handled as line runs
             continue
         if p["in_area"] == "parking" and p["length"] > 7.5 and p["fill"] < 0.35:
@@ -382,9 +521,21 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
                 stats["combs"] = stats.get("combs", 0) + 1
                 continue
         if p["elong"] > 3.5 and p["width"] <= 1.0:
-            if p["in_area"] == "parking" and 3.5 <= p["length"] <= 7.5:
+            if p["lotlike"] and 3.5 <= p["length"] <= 7.5:
                 stalls.append(p)
                 continue
+            if p["lotlike"]:
+                stats["lot_or_other_road"] = stats.get("lot_or_other_road", 0) + 1
+                continue
+            if r_near is not r and 1.5 <= p["length"] <= 4.2 and r_near["kind"] == "highway":
+                # a crosswalk bar at the mouth of a side street: parallel to the side street's traffic, inside the
+                # main road's outline too. Group it with the side street's bearing.
+                dn = np.hypot(*(r_near["_center"] - [p["x"], p["y"]]).T)
+                tn = r_near["_tan"][int(np.argmin(dn))]
+                nb = math.degrees(math.atan2(tn[0], tn[1])) % 360
+                if angle_diff(p["bearing"], nb) < 20:
+                    bars.append(dict(p, road_bearing=nb, segment=r_near["fid"]))
+                    continue
             if p["on_road"] and 70 <= rel <= 110 and p["length"] >= 2.2:
                 bars.append(p)
                 continue
@@ -438,6 +589,11 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
             add("crosswalk-continental", c, a["road_bearing"], min(1.0, 0.5 + 0.1 * len(grp)),
                 stretch_x=round(max(1.0, (spread + 0.61) / 3.048), 2), stretch_y=round(a["length"] / 3.048, 2),
                 bars=len(grp))
+    for c in ladders:                   # bars already joined in one blob (ladder style, or merged by blur)
+        add("crosswalk-continental", c, c["road_bearing"], min(1.0, 0.5 + 0.1 * c["bars"]),
+            stretch_x=round(max(1.0, c["span"] / 3.048), 2), stretch_y=round(min(c["depth"], 4.0) / 3.048, 2),
+            bars=c["bars"])
+    stats["ladder_crosswalks"] = len(ladders)
     # transverse bars: pairs 1.8-4 m apart = standard crosswalk; yellow on taxiway = hold line; else stop bar
     trans = [(i, b) for i, b in enumerate(bars) if i not in used and 70 <= angle_diff(b["bearing"], b["road_bearing"]) <= 110]
     for ti, (i, b) in enumerate(trans):
@@ -477,8 +633,11 @@ def detect_blobs(naip, results, areas, cat, matcher, runs=(), log=print):
             stats["taxiway_unmatched"] += 1
         cands = list(SYMBOL_CANDIDATES)
         if s["color"] == "mutcd_blue":
-            # a painted 5 ft square: compact, 1.2-2.4 m across; blue cars and roofs are bigger
-            ok = 1.0 <= s["area"] <= 5.0 and s["length"] <= 2.6 and s["elong"] < 1.8
+            # a painted 5 ft square: compact, 1.2-2.4 m across; blue cars and roofs are bigger. Leaf-off spring
+            # imagery (VBMP) renders shadows blue, and dark blue cars pass the color test too: the paint is about as
+            # bright as the pavement around it, shadows and dark cars are much darker
+            ok = (1.0 <= s["area"] <= 5.0 and s["length"] <= 2.6 and s["elong"] < 1.8
+                  and _relative_luma(naip, pm["pav"], s) >= BLUE_MIN_REL_LUMA)
             cands = ["isa-blue-box"] if ok else []
         elif s["fill"] > 0.55 and s["in_area"] != "apron":
             cands = []                       # painted symbols are strokes; solid blobs are cars, roofs, sheds

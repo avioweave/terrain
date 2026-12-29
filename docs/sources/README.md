@@ -29,7 +29,7 @@ and never published (privacy rule below); **not used** = evaluated and rejected.
 | FRA Highway-Rail Crossing Inventory, current records (data.transportation.gov m2f8-22s6) | federal | crossing warning devices, track signaled, timetable speed, mileposts, quiet zones (signals layer) | public domain | Crossing inventory: U.S. DOT Federal Railroad Administration (FRA), Form 6180.71 | used | [federal/fra-crossing-inventory.md](federal/fra-crossing-inventory.md) |
 | VGIN Virginia Base Mapping Program (VBMP): building footprints, road centerlines, administrative boundaries | state | footprints, road geometry, county and town outlines | CC0 1.0 | Virginia Geographic Information Network (VGIN), VBMP | available | [state/vgin-vbmp.md](state/vgin-vbmp.md) |
 | VBMP address points and parcels | state | matching only (e.g. "does this street have addresses") | CC0 1.0 | (not published) | internal only | [state/vgin-vbmp.md](state/vgin-vbmp.md#address-points-and-parcels-internal-only) |
-| VBMP orthoimagery | state | not classified here (NAIP is used instead); the 2022 3-inch tiles are looked at to confirm signal masts and bridges, entered as manual corrections (crops stay private) | public, with credit and a "general information only" note | Virginia Geographic Information Network, Commonwealth of Virginia | used (review) | [state/vgin-vbmp.md](state/vgin-vbmp.md#orthoimagery) |
+| VBMP orthoimagery (VGIN): 2026 1 ft statewide flight, 2022 3 in Front Royal | state | optional sharper, leaf-off imagery for road edges and paint (`avt/vbmp.py`); 3 in finds arrows and accessible-parking squares NAIP cannot; the 2022 3 in tiles are also looked at to confirm signal masts and bridges, entered as manual corrections (crops stay private) | CC0 1.0 | Imagery: Virginia Geographic Information Network (VGIN), Virginia Base Mapping Program (VBMP), CC0 1.0 | used (optional; review) | [state/vgin-vbmp.md](state/vgin-vbmp.md#orthoimagery) |
 | OpenStreetMap | organization | roads, buildings, parking, water, woods; road centerlines, runways, taxiways and aprons the road outlines start from | ODbL 1.0 | © OpenStreetMap contributors | used | [organization/openstreetmap.md](organization/openstreetmap.md) |
 | Overture Maps Foundation buildings | organization | footprints and heights where OSM and VGIN have none | ODbL 1.0 (buildings theme) | © OpenStreetMap contributors, Overture Maps Foundation | in development | [organization/overture-maps.md](organization/overture-maps.md) |
 | Microsoft: Global ML Building Footprints; Planetary Computer (host) | organization | footprints (through Overture); NAIP hosting | ODbL inside Overture / CDLA Permissive 2.0 direct; NAIP itself is public domain | Microsoft (through Overture's credit) | used (host) / in development | [organization/microsoft.md](organization/microsoft.md) |
@@ -48,6 +48,10 @@ source on this page that a build actually reads. The rail signals layer adds: "C
 Railroad Administration (FRA). Inferred signals, signs and devices are placed by avioweave-terrain rules, not
 surveyed."
 
+Runs on VBMP imagery replace the NAIP line with: "Imagery: Virginia Geographic Information Network (VGIN), Virginia
+Base Mapping Program (VBMP), CC0 1.0", and anything that shows measurements carries the Code of Virginia 54.1-402(C)
+note quoted on [state/vgin-vbmp.md](state/vgin-vbmp.md#orthoimagery).
+
 ## Evaluated, not used
 
 Checked and rejected (or held). The reason is the publisher's own terms as of the check date; if they change, the
@@ -63,6 +67,7 @@ source can be re-evaluated.
 | County-level footprint layers on the VGIN hub (e.g. Essex County "Building Footprints VGIN2025") | county (other) | footprints | county copyright ("proprietary to the County of Essex") | that county | [state/vgin-vbmp.md](state/vgin-vbmp.md#pitfall-county-items-on-the-same-hub) |
 | VDOT Virginia Roads (speeds, lanes, traffic counts) | state | road attributes | liability disclaimer only, no reuse grant (terms silent) | VDOT | - |
 | Virginia DHR VCRIS (surveyed historic buildings) | state | building dates | "for reference only"; full data needs an account or paid request | DHR | - |
+| USGS high-resolution orthoimagery (HRO), NAIP Plus | federal | urban 1 ft and better imagery | public domain, but nothing sharper than NAIP exists for Warren County | USGS | [federal/usgs-hro.md](federal/usgs-hro.md) |
 | Google Maps / Street View | organization | imagery, facades | terms forbid caching and derived data | - | - |
 | Mapillary street photos | organization | street-level photos near crossings and signals | CC BY-SA 4.0 (share-alike on anything derived); API needs a personal token; used only as a hint where to look | Mapillary / the contributor | [organization/mapillary.md](organization/mapillary.md) |
 | Railroad timetables, special instructions, track charts, rulebooks | organization | signal locations, speeds, operating rules | copyrighted or not public | the railroad | [../SIGNALS.md](../SIGNALS.md) |

@@ -1,4 +1,4 @@
-# Roads, road colors and painted markings (0.4.0)
+# Roads, road colors and painted markings (0.4.0; sharper imagery 0.8.0)
 
 Lewis's gripe: flying over the terrain, the roads look like they don't belong. Class-width ribbons in one gray, with
 idealized paint, sit on top of a ground that has real shapes and real colors. This step measures each road's real
@@ -130,9 +130,10 @@ layer and the package id is in `map_format`.
 | `road_color` | line pieces (z15+) | `fid`, `class`, `rgb` (0xRRGGBB), `hex`, `s` (start, m along the segment) |
 | `paved_area` | polygon (z14+) | `fid`, `kind` (`parking` / `apron`), `refined` |
 
-`cells/z11/<x>/<y>/markings.pmtiles` (z16). By default only the symbol types that held up by eye (section 5) are written:
-`parking-stall-line`, `tiedown-tee`, `tiedown-anchor`, `isa-blue-box`, `hold-short-pattern-a`. Road arrows, stop bars,
-crosswalks and words stay in `<box>.roads.json` for review; `package --all-symbols` writes them too.
+`cells/z11/<x>/<y>/markings.pmtiles` (z16). By default only the symbol types that held up by eye (sections 5 and 6) are
+written: `parking-stall-line`, `tiedown-tee`, `tiedown-anchor`, `hold-short-pattern-a`, `crosswalk-continental` (since
+0.8.0) and `isa-blue-box` (since 0.8.0 only from imagery of 0.2 m or sharper: `SYMBOL_MAX_RES_M`). Road arrows, stop
+bars, standard crosswalks and words stay in `<box>.roads.json` for review; `package --all-symbols` writes them too.
 
 | layer | geometry | properties |
 |---|---|---|
@@ -142,7 +143,7 @@ crosswalks and words stay in `<box>.roads.json` for review; `package --all-symbo
 Class ids: `fid` is `w<OSM way id>` for roads, `a<id>` for aeroways, `p<id>` / `r<id>` for lots and aprons, `L…` / `M…`
 for markings. Every piece of a feature carries the same MVT `id` (first 53 bits of SHA-1 of `fid`) in every tile and
 cell, so pieces stitch across edges. The archive metadata holds `vector_layers`, the attribution
-("© OpenStreetMap contributors (ODbL); USDA NAIP (public domain)"), the cell id, the layer name and
+("© OpenStreetMap contributors (ODbL); USDA NAIP (public domain)", or the VGIN / VBMP credit for boxes measured on VBMP), the cell id, the layer name and
 `layer_format_version` 1. `package` also writes `roads-layers.json`, an index fragment (`layers.roads`,
 `layers.markings`, per-cell files, bytes) for the map-package `index.json`. The human-readable cell name (`cell.name`) comes
 from the map-package writer when its cell module is present; otherwise `n<lat>_w<lon>_z11-<x>-<y>` from the cell's
@@ -150,8 +151,9 @@ south-west corner.
 
 ## 5. Results on the pilot boxes
 
-Run of 2026-12-29 (catalog avioweave-decals 0.1.0). "By eye" means a person checked random samples on private photo
-overlays (non-residential areas only); those counts are small and rough.
+Run of 2026-12-29 with the 0.4.0 rules on NAIP (catalog avioweave-decals 0.1.0); section 6 has the 0.8.0 rules and
+VBMP. "By eye" means a person checked random samples on private photo overlays (non-residential areas only); those
+counts are small and rough.
 
 | | downtown (Front Royal) | rural (Warren County) | airport (Front Royal, FRR) |
 |---|---|---|---|
@@ -186,8 +188,8 @@ What held up by eye:
 - **Road symbols (arrows, stop bars, crosswalks, words): not good enough.** In 24 random downtown samples only about
   2-3 sat on the marking they were labeled as; the rest were lane-line dashes, cars, curbs or bare pavement, while
   real crosswalks and arrows nearby were missed. At 0.3 m an arrow is a few pixels wide and looks like a dash or a
-  car's windshield. These are kept out of the package (above). Better imagery (VBMP orthoimagery, 0.15 m) or a trained
-  detector would be the next step.
+  car's windshield. These are kept out of the package (above). Sharper, leaf-off imagery helps some of them: see
+  section 6.
 - **Unmatched candidates and proposals.** Clustering 3,086 symbol-like unmatched blobs from the three boxes gives 528
   clusters; the 40 largest are in `new-shape-proposals.json`. At 0.3 m most are car and roof fragments, so none was
   added to the catalog.
@@ -204,6 +206,88 @@ Images (material map, no photo):
 ![A downtown lot: stall lines on the material map](roads/downtown_lot_roads_material.png)
 
 ![Rural road: measured outline and center line on the material map](roads/rural_roads_material.png)
+
+## 6. Sharper imagery: Virginia VBMP (0.8.0)
+
+NAIP is flown in summer (leaf-on) at 0.3 m. Virginia's VBMP orthoimagery is flown in spring with the leaves off,
+to ASPRS Class 1, at 1 ft statewide and at 3 in where a town paid for it, and VGIN publishes it under CC0
+([sources/state/vgin-vbmp.md](sources/state/vgin-vbmp.md#orthoimagery)). For Warren County that is the spring 2026
+1 ft flight everywhere and the Town of Front Royal's spring 2022 3 in flight.
+
+```sh
+python -m avt.vbmp tiles --bbox -78.26,38.91,-78.25,38.92 --year 2026                     # which tiles, which share
+python -m avt.vbmp fetch --bbox -78.26,38.91,-78.25,38.92 --year 2026 --dest /data/vbmp-2026
+python -m avt.vbmp crop front_royal_airport --tiles /data/vbmp-2026 --grid data/front_royal_airport.tif \
+    --res 0.3 --data data-vbmp                                                             # NAIP grid, 4 bands
+cp data/front_royal_airport.{osm.json,aeroway.json,imgonly.npy,fused.npy} data-vbmp/        # same OSM + 1 m classes
+python -m avt.roads_pipeline run front_royal_airport --data data-vbmp --out out/roads-vbmp --decals ../avioweave-decals
+```
+
+The crop is written on the NAIP crop's CRS and bounds, so the OSM extract and the 1 m material classes of the NAIP run
+line up and only the imagery changes. `<box>.roads.json` records `naip.source` = `vbmp`, and the package credit
+follows it. Raw tiles are 100-140 MB each (four uncompressed bands); keep them outside the repo.
+
+What changes for sharper imagery. The pixel-size switches leave 0.3 m runs untouched (the NAIP airport box came out
+identical); the rule fixes marked "all imagery" also changed the NAIP downtown counts (stop bars 22 to 13, two-line
+crosswalks 4 to 2, stall lines 178 to 190, blue squares 1 to 0):
+
+- **Outlines and line runs** read a 0.3 m block-averaged copy (`Naip.coarser`): the edge walk and the paint-presence
+  thresholds were tuned where a 4-6 in line blurs over two or three profile samples; on 3 in imagery it hits one and
+  a wobble of the fitted center loses it. The paint blobs use the full resolution.
+- **Memory.** Bands stay uint8 and the paint background (median of 3 m blocks) is computed in strips, so a 1 km box at
+  0.15 m runs in about 1.5 GB. A 2 km box at 0.15 m was stopped by the memory limit at 4.2 GB (before the strip
+  change); the pilot ran it as four 1 km quarters.
+- **Lane dashes vs crosswalk bars.** At 0.3 m a dash looks 0.3-0.6 m wide, so anything under 0.7 m along the road was
+  a dash. At 6 in or better dashes measure under 0.35 m and 12-24 in crosswalk bars are kept.
+- **Ladder and continental crosswalks in one blob.** Bars joined by the two side lines of a ladder crosswalk (or
+  touching after blur) form one comb-shaped blob. A white, stroke-like blob on a road (fill under 0.55, at least
+  1.5 m both ways) is cut across the road: 4 or more bars 0.8-2.2 m apart, 1.5-7 m deep along the road, and clearly
+  brighter than the box's typical pavement (median luma at least 1.2 times; sunlit asphalt between branch or wire
+  shadows also makes stripes) is a `crosswalk-continental`.
+- **Which road owns the paint** (all imagery). Where outlines overlap (an arterial and a driveway or side street crossing it), the
+  most important road that covers the blob gives its direction, not the nearest centerline; otherwise the arterial's
+  dashes look transverse to the driveway and become stop bars. A bar parallel to the nearer side street at its mouth
+  is grouped with that street's crosswalk.
+- **Lots** (all imagery). OSM `service=parking_aisle` and `drive-through` count as lots: thin 3.5-7.5 m bars there are stall lines,
+  never stop bars or crosswalks.
+- **Blue squares** (all imagery). Leaf-off spring shadows are blue and dark blue cars pass the color test, so a blue candidate must
+  be at least 0.6 times as bright as the pavement around it.
+
+### Results (2026-12-29)
+
+Same boxes as section 5 plus "plaza" (1.4 km just north of downtown, the Royal Plaza area, added for more samples).
+Counted by eye on random samples from non-residential context only (arterial and collector roads, links, taxiways,
+service roads, lots, aprons); "all" means every detection was checked because there were fewer than 24. Private
+photo overlays; nothing here is published as a photo.
+
+| class | NAIP 2025, 0.3 m | VBMP 2026, 1 ft | VBMP 2022, 3 in (run at 0.15 m) |
+|---|---|---|---|
+| parking stall lines | 17/24 right (71 %), 226 found | 21/24 (88 %), 361 found (downtown only) | 20/24 (83 %), 610 found |
+| continental crosswalks | none found | 18/22 (82 %), all | 23/24 (96 %), 30 found |
+| standard (two-line) crosswalks | 0/2, all | 0/5 | 0/3 |
+| lane-use arrows | 2/11 (18 %), all | 5/16 (31 %), all | 9/10 (90 %), all |
+| stop bars | 1/11 (9 %), all | 0/9, all | 2/11 (18 %), all |
+| accessible-parking blue square | none found | 0/6, all | 6/7 (86 %), all |
+| airplane tiedown tees | 12/12 | 12/12 | (airport outside the 3 in area) |
+| hold-short lines | none found | none found | - |
+| downtown line runs | 119 runs, 4.6 km | 335 runs, 13.3 km | 112 runs, 4.7 km |
+| downtown road length with measured edges | 26.0 of 73.3 km | 30.8 km | 13.3 km |
+
+What this means:
+
+- **Leaf-off 1 ft beats leaf-on 0.3 m for lines.** Same pixel size, but VBMP 2026 finds about three times the line-run
+  length downtown (no canopy over streets, sharper paint) and slightly more measured road edge, and continental
+  crosswalks become findable (82 %).
+- **3 in is what symbols need.** Arrows (9 of 10 right) and blue squares (6 of 7) only hold up on the 3 in town
+  flight; at 1 ft blue squares are all dark blue cars. Crosswalks reach 96 %. But the 3 in flight covers the Town of
+  Front Royal only, is from 2022, and gave fewer measured road edges than the 1 ft flight (its 0.3 m copy is still
+  shadow-heavy; not yet understood).
+- **Still not good enough:** stop bars (white transverse lines are crosswalk bars, dashes or lot lines far more often
+  than stop bars) and two-line crosswalks (pairs of stall lines). Recall is low for everything except stall lines:
+  many visible crosswalk legs and turn arrows are missed.
+- **Packaged since 0.8.0:** `crosswalk-continental`; `isa-blue-box` now only from 0.2 m or sharper imagery (it was
+  packaged from NAIP before on one sample). Arrows stay out until at least 24 have been checked; only 10 exist in the
+  two 3 in boxes.
 
 ## Privacy
 

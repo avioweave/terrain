@@ -48,7 +48,9 @@ def run_box(name, data, out, cat, D, log=print):
     stats["line_runs"] = len(runs)
     stats["seconds"] = round(time.time() - t0, 1)
     result = {"name": name, "crs": box["crs"], "bbox_wgs84": box["meta"]["bbox_wgs84"],
-              "naip": {"year": box["meta"]["year"], "resolution_m": box["meta"]["resolution_m"],
+              # "naip" keeps its name for compatibility; "source" says which imagery it really is (naip / vbmp)
+              "naip": {"source": box["meta"].get("source", "naip"), "year": box["meta"]["year"],
+                       "resolution_m": box["meta"]["resolution_m"],
                        "items": [i["item_id"] for i in box["meta"]["items"]]},
               "segments": [R.public_segment(r) for r in box["segments"]],
               "areas": [{"fid": a["fid"], "kind": a["kind"], "refined": a["refined"],
@@ -81,8 +83,10 @@ def proposals(out, D, names, min_members=3, min_area=1.0, min_length=1.5, max_fi
             continue
         z = np.load(p)
         meta = json.loads(str(z["meta"]))
+        rj = f"{out}/{n}.roads.json"
+        res_m = json.load(open(rj))["naip"]["resolution_m"] if os.path.exists(rj) else 0.3
         for i, m in enumerate(meta):
-            d = D.describe(z[f"m{i}"].astype(np.float32), 0.3)
+            d = D.describe(z[f"m{i}"].astype(np.float32), res_m)
             if d is None:
                 continue
             fill = d["area_m2"] / max(d["length_m"] * d["width_m"], 1e-6)

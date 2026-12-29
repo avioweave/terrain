@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0 (2026-12-29)
+
+Sharper imagery for roads and markings: Virginia VBMP orthoimagery (CC0).
+
+- `avt/vbmp.py`: find VBMP tiles for an area and year from VGIN's download tile index (`tiles`), download them one at a
+  time from VGIN's public Box shares with SHA-256 sums and a size cap (`fetch`), and build a 4-band crop on an existing
+  NAIP crop's grid (`crop`, or `--bbox` + `--crs` without one) so the roads step can run on it unchanged.
+- Roads and markings on 6 in or sharper imagery: outlines and line runs read a 0.3 m block-averaged copy, paint blobs
+  the full resolution; lane-dash width limit by pixel size; uint8 bands and a strip-wise paint background (a 1 km
+  box at 0.15 m in about 1.5 GB).
+- New rule: ladder and continental crosswalks that come out as one comb-shaped blob are cut across the road and
+  counted (4+ bars 0.8-2.2 m apart, much brighter than the box's pavement) as `crosswalk-continental`.
+- Rule fixes for all imagery: the most important road covering a blob gives its direction (arterial dashes are no
+  longer "stop bars" of a crossing driveway); parking aisles and drive-throughs count as lots; blue squares must be
+  about as bright as the pavement around them (shadows and dark blue cars are not). NAIP downtown: stop bars 22 to
+  13, two-line crosswalks 4 to 2, stall lines 178 to 190, blue squares 1 to 0.
+- Package: `crosswalk-continental` is packaged by default (82 % right on VBMP 2026 1 ft, 96 % on VBMP 2022 3 in);
+  `isa-blue-box` only from imagery of 0.2 m or sharper (86 % on 3 in, 0 of 6 on 1 ft). The package credit line names
+  the imagery each box was measured on (`naip.source` in `<box>.roads.json`).
+- docs/ROADS.md section 6: method and by-eye results per marking class for NAIP 2025, VBMP 2026 1 ft and VBMP 2022 3 in.
+- docs/sources: VBMP orthoimagery license (VGIN data-usage page: CC0) with flights, download and web-service details;
+  USGS HRO / NAIP Plus evaluated (nothing sharper than NAIP for Warren County); Warren County and Front Royal
+  publish no imagery of their own.
+
 ## 0.7.0 (2026-12-29)
 
 Rail layer: signals and crossing safety, public facts first, then inference.

@@ -48,6 +48,7 @@ statewide copies (VGIN, CC0) and federal data cover the same needs.
 | Zoning, land use, future land use, historic districts | land use classes | `licenseInfo` blank on every item | OpenStreetMap `landuse=*` as a labeled proxy (not zoning) |
 | E911 road centerlines | names, speeds, one-way | terms silent | VGIN road centerlines (CC0; includes `SPEED_MPH`) and OpenStreetMap |
 | Facilities, POIs, driveways, hydrants, trails | points and lines | terms silent; some items forbid redistribution | OpenStreetMap; federal layers |
+| Orthoimagery | none of its own: the county's 104 items include no imagery service; its web maps show the state's VBMP imagery | n/a | VGIN VBMP orthoimagery (CC0; 1 ft 2026, see [state/vgin-vbmp.md](../state/vgin-vbmp.md#orthoimagery)) |
 
 ## Privacy
 

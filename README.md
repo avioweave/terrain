@@ -114,6 +114,12 @@ clustered into proposals for a person to review. Output: per-cell `cells/z11/<x>
 How it works, every threshold, the layer format and honest pilot numbers: [docs/ROADS.md](docs/ROADS.md). How the
 sim could use it: [docs/SIM-ROADS.md](docs/SIM-ROADS.md).
 
+**Sharper imagery (0.8.0).** In Virginia the roads step can also run on VBMP orthoimagery (VGIN, CC0): leaf-off, 1 ft
+statewide and 3 in in some towns. `python -m avt.vbmp` finds, downloads and crops the tiles onto a box's NAIP grid.
+Leaf-off 1 ft finds about three times NAIP's painted line length downtown and makes continental crosswalks findable;
+3 in is what arrows and accessible-parking squares need. Numbers per marking class:
+[docs/ROADS.md, section 6](docs/ROADS.md#6-sharper-imagery-virginia-vbmp-080).
+
 ![Detected road outlines, lots and markings drawn on the material map at the airport](docs/roads/airport_roads_material.png)
 
 ## Whole regions: cells for a sim
@@ -142,6 +148,9 @@ NLCD (public domain), so anything built with it must carry:
 > FRA / FHWA data (BTS NTAD, public domain); the signals layer adds the FRA Highway-Rail Crossing Inventory (public
 > domain). Inferred signals, signs and devices are placed by rule, not surveyed.
 
+Boxes measured on VBMP imagery credit "Imagery: Virginia Geographic Information Network (VGIN), Virginia Base Mapping
+Program (VBMP), CC0 1.0" instead of NAIP (see [docs/sources/state/vgin-vbmp.md](docs/sources/state/vgin-vbmp.md#orthoimagery)).
+
 Set `AVT_USER_AGENT` to identify yourself to the Overpass API if you run many boxes.
 
 ## Privacy
@@ -161,6 +170,7 @@ avt/render.py     palette PNGs, tint WebPs, preview page, sizes.json
 avt/pipeline.py   one box end to end + OSM check
 avt/rail/         rail layer: guide maps, straightened strips, track detector, track graph, cell archives, review images
 avt/roads.py      road edges from NAIP profiles, spline outlines, color ramps, lots/aprons
+avt/vbmp.py       Virginia VBMP orthoimagery: tile lookup, polite download, crop onto a box's NAIP grid
 avt/markings.py   painted line runs, blob rules, catalog matching, unmatched candidates
 avt/roadtiles.py  per-cell PMTiles (MVT) archives: roads and markings layers
 avt/roads_pipeline.py, roads_review*.py   run / proposals / package commands, review overlays

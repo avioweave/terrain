@@ -28,6 +28,7 @@ import numpy as np
 import pyproj
 import rasterio
 import rasterio.features
+import rasterio.transform
 import requests
 from scipy import ndimage
 from shapely import STRtree
@@ -82,7 +83,8 @@ class Naip:
 
     def __init__(self, tif):
         with rasterio.open(tif) as src:
-            self.bands = src.read().astype(np.float32)       # (4, H, W), 0..255
+            # kept as uint8 (1 byte per pixel and band): a 2 km box at 0.15 m is 4 x 13,000 x 13,000
+            self.bands = src.read()                          # (4, H, W), 0..255
             self.crs = src.crs
             self.transform = src.transform
             self.res = src.res[0]
@@ -92,12 +94,30 @@ class Naip:
     def to_px(self, x, y):
         return (np.asarray(x) - self.x0) / self.res - 0.5, (self.y0 - np.asarray(y)) / self.res - 0.5
 
+    def coarser(self, res=0.3):
+        """A block-averaged copy at about `res` m (or self when already that coarse). The edge walk and the line-run
+        thresholds were tuned on 0.3 m NAIP, where a 4-6 in line blurs over two or three profile samples; on 6 in or
+        3 in imagery the same line hits one sample and one wobble of the fitted center loses it. Outlines and line
+        runs therefore read a 0.3 m copy; the paint blobs (symbols, bars, stall lines) use the full resolution."""
+        f = int(round(res / self.res))
+        if f <= 1:
+            return self
+        c = object.__new__(Naip)
+        b = self.bands
+        H, W = (b.shape[1] // f) * f, (b.shape[2] // f) * f
+        c.bands = b[:, :H, :W].reshape(4, H // f, f, W // f, f).mean(axis=(2, 4)).round().astype(np.uint8)
+        c.crs, c.res = self.crs, self.res * f
+        c.transform = rasterio.transform.from_origin(self.x0, self.y0, c.res, c.res)
+        c.h, c.w = c.bands.shape[1:]
+        c.x0, c.y0 = self.x0, self.y0
+        return c
+
     def sample(self, x, y):
-        """Bands at map points (any shape) -> (4, *shape), NaN outside the crop."""
+        """Bands at map points (any shape) -> float32 (4, *shape), NaN outside the crop."""
         c, r = self.to_px(x, y)
         coords = np.vstack([np.ravel(r), np.ravel(c)])
-        out = np.stack([ndimage.map_coordinates(self.bands[b], coords, order=1, mode="constant", cval=np.nan)
-                        for b in range(4)])
+        out = np.stack([ndimage.map_coordinates(self.bands[b], coords, output=np.float32, order=1,
+                                                mode="constant", cval=np.nan) for b in range(4)])
         return out.reshape((4,) + np.shape(x))
 
 
@@ -145,7 +165,8 @@ def osm_segments(osm, aero, crs):
                     pass
             segs.append({"fid": f"{'w' if key == 'highway' else 'a'}{el['id']}", "osm_id": el["id"], "class": cls,
                          "kind": key, "line": line, "nominal_w": nominal, "oneway": t.get("oneway") == "yes",
-                         "lanes": t.get("lanes"), "surface_tag": t.get("surface"), "bridge": t.get("bridge") == "yes"})
+                         "lanes": t.get("lanes"), "surface_tag": t.get("surface"), "bridge": t.get("bridge") == "yes",
+                         "service": t.get("service")})
     return segs
 
 
@@ -345,7 +366,7 @@ def extract_segment(naip, seg, tree, segs, idx):
     valid = ~np.isnan(L) & ~np.isnan(R)
     measured_frac = float(valid.mean())
     res = {"fid": seg["fid"], "osm_id": seg["osm_id"], "class": seg["class"], "kind": seg["kind"],
-           "oneway": seg.get("oneway", False),
+           "oneway": seg.get("oneway", False), "service": seg.get("service"),
            "nominal_w": seg["nominal_w"], "length_m": round(float(seg["line"].length), 1),
            "measured_frac": round(measured_frac, 3), "junction_frac": round(float(junc.mean()), 3),
            "occluded_frac": round(float(ref["occluded"].mean()), 3)}
@@ -523,7 +544,8 @@ def extract_box(name, datadir, imgonly_path=None, log=print):
     meta = json.load(open(f"{datadir}/{name}.meta.json"))
     osm = json.load(open(f"{datadir}/{name}.osm.json"))
     aero = fetch_aeroways(meta["bbox_wgs84"], f"{datadir}/{name}.aeroway.json")
-    naip = Naip(f"{datadir}/{name}.tif")
+    naip_full = Naip(f"{datadir}/{name}.tif")
+    naip = naip_full.coarser(0.3)            # outlines + line runs at 0.3 m; blobs use naip_full (returned below)
     segs = osm_segments(osm, aero, naip.crs)
     tree = STRtree([s["line"] for s in segs])
     out = []
@@ -552,7 +574,7 @@ def extract_box(name, datadir, imgonly_path=None, log=print):
         tr1 = rasterio.transform.from_origin(math.ceil(naip.x0), math.floor(naip.y0), 1.0, 1.0)
         for a in osm_areas(osm, aero, naip.crs):
             areas.append(refine_area(a, imgonly, tr1, naip.crs))
-    return {"name": name, "segments": out, "areas": areas, "crs": naip.crs.to_string(), "naip": naip, "meta": meta}
+    return {"name": name, "segments": out, "areas": areas, "crs": naip.crs.to_string(), "naip": naip_full, "meta": meta}
 
 
 def public_segment(res):
