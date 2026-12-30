@@ -2,6 +2,9 @@
 
 # AvioWeave Terrain
 
+<img src="icon.svg" width="72" height="72" alt="icon" align="right">
+
+
 [![AvioWeave Terrain: from maps to flyable terrain. Three stacked layers of a river valley with an airstrip: an aerial photo, a flat material map and a rendered landscape at sunset.](docs/social-preview-640.jpg)](docs/social-preview.jpg)
 
 Turns free USDA NAIP aerial imagery and open map data into small **material** maps and a low-resolution **color tint**
