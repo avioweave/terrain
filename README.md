@@ -20,7 +20,52 @@ house the way an aerial photo does.
 
 ![Airport hangars and runway: NAIP photo (left) and the fused material map (right)](docs/pilot/airport_photo_vs_material.png)
 
-## Status: pilot (v0.1.0)
+## Heightfield & terrain generation (JS, 0.9.0)
+
+[![AvioWeave Terrain 3D demo: rolling hills with a river carved into the mesh, winding through a green valley.](docs/social-preview-3d-640.jpg)](docs/social-preview-3d.jpg)
+
+This repo also ships `@avioweave/terrain`, a zero-dependency-core three.js heightfield/terrain-generation
+library — the piece the material-map pipeline above doesn't cover: actual mesh relief, not just a surface texture.
+**[Live demo](https://avioweave.github.io/terrain/)**
+
+- **`Heightfield`** — a regular grid of elevation samples with world-space origin/spacing, bilinear sampling,
+  min/max, and cloning. The one data structure every other module reads and writes.
+- **`generateTerrain()`** — procedural hills and valleys from layered seeded fBm noise, with an optional
+  ridge-sharpening blend for mountain-like terrain. Deterministic per seed; tiles sampled in world space so
+  adjacent tiles line up without visible seams.
+- **`carveRiver()`** — cuts an actual channel *into* the heightfield mesh along a path (V-shaped bed, blended
+  banks, a strictly-downhill bed even over bumpy source terrain), instead of floating a flat water plane on top
+  of unmodified ground. That flat-plane-over-unmodified-terrain pattern is exactly the z-fighting bug class this
+  guards against: wherever the ground noise happens to rise above the water plane's fixed height, the two surfaces
+  occupy the same depth-buffer range. Carving guarantees the ground is strictly below the water surface everywhere
+  along the channel, by construction, with a tested freeboard margin at the bank edge.
+- **`TerrainLOD`** — precomputed decimated tiers (configurable factors) for distance-based LOD, with shared edge
+  vertices across tiers so adjacent LOD patches never crack.
+- **`importCorrections()`** — blends real-world field/survey GeoJSON (Point/LineString features carrying an
+  `elevation_m` property) into a heightfield with a gaussian-falloff radius, so a procedurally-generated tile can
+  be corrected toward ground truth at specific locations without regenerating the whole tile. The first real test
+  case is [`configs/corrections/raw/crooked-run-bridge.geojson`](configs/corrections/raw/crooked-run-bridge.geojson):
+  the Norfolk Southern railroad bridge over Crooked Run, Warren County, VA — bridge span coordinates are the real
+  OpenStreetMap-derived rail bridge nodes from this repo's own `avt.rail` pipeline, and the creek elevation is
+  [USGS GNIS feature 1465471](https://geo.mytopo.com/feature/virginia/warren/stream/1465471/crooked-run). (No prior
+  field-trace export of this data was found in this repo at the time this library was built — see `CHANGELOG.md`.)
+- **`heightfieldToGeometry()` / `heightfieldToMesh()`** — builds a real displaced `THREE.BufferGeometry` (vertex Y
+  actually at its sampled elevation, with computed normals), not a flat plane with a height texture.
+
+```js
+import { generateTerrain, carveRiver, importCorrections, heightfieldToMesh, TerrainLOD } from '@avioweave/terrain';
+
+const hf = generateTerrain({ cols: 180, rows: 180, spacing: 3, seed: 3, amplitude: 35, ridge: 0.3 });
+const river = carveRiver(hf, riverPathPoints, { width: 14, depth: 6, bankWidth: 16 });
+const lod = new TerrainLOD(hf, [1, 2, 4, 8]);
+const mesh = heightfieldToMesh(hf, myMaterial); // real three.js Mesh, real relief
+```
+
+Tests: `npm test` (Node's built-in test runner, 42 cases covering the heightfield, noise, generator, river
+carving — including the no-z-fighting bank/water invariants — corrections import against the real Crooked Run
+GeoJSON, LOD tiering, and mesh building).
+
+## Status: pilot (v0.1.0, material-map pipeline)
 
 Rule-based classifier, run on single boxes (1-4 km2). No trained model and no tile cutting yet. The example boxes are in
 Warren County, Virginia (`configs/*.example.json`); nothing else in the code is specific to a place. The numbers below

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Terrain demo — procedural three.js heightfields with carved rivers</title>
+<meta name="description" content="A browser three.js heightfield/terrain-generation library: procedural hills and valleys, rivers carved into the mesh (not a flat plane floating on top), distance LOD tiers, and an API for blending real GeoJSON field/survey corrections into generated terrain.">
+<meta name="keywords" content="three.js, terrain, heightfield, heightmap, procedural generation, LOD, rivers, flight simulator, driving simulator, GeoJSON, avioweave">
+<meta name="author" content="Lewis Moten">
+<link rel="canonical" href="https://avioweave.github.io/terrain/">
+
+<meta property="og:type" content="website">
+<meta property="og:title" content="AvioWeave Terrain — three.js heightfield &amp; terrain generation">
+<meta property="og:description" content="Procedural hills and valleys, rivers carved into the mesh, distance LOD tiers, and real-world GeoJSON correction import for browser flight/driving sims.">
+<meta property="og:url" content="https://avioweave.github.io/terrain/">
+<meta property="og:image" content="https://avioweave.github.io/terrain/social-preview-3d.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:site_name" content="AvioWeave">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AvioWeave Terrain — three.js heightfield &amp; terrain generation">
+<meta name="twitter:description" content="Procedural hills and valleys, rivers carved into the mesh, distance LOD tiers, and real-world GeoJSON correction import for browser flight/driving sims.">
+<meta name="twitter:image" content="https://avioweave.github.io/terrain/social-preview-3d.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareSourceCode",
+  "name": "AvioWeave Terrain",
+  "description": "A heightfield/terrain-generation library for browser three.js flight and driving sims: procedural hills and valleys, rivers carved into the mesh, distance LOD tiers, and a GeoJSON field/survey correction-import API.",
+  "programmingLanguage": "JavaScript",
+  "codeRepository": "https://github.com/avioweave/terrain",
+  "license": "https://github.com/avioweave/terrain/blob/main/LICENSE",
+  "url": "https://avioweave.github.io/terrain/",
+  "isPartOf": { "@type": "CreativeWorkSeries", "name": "AvioWeave", "url": "https://avioweave.github.io/" }
+}
+</script>
+
+<link rel="icon" href="brand/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<link rel="stylesheet" href="demo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js", "three/addons/": "./vendor/addons/" } }</script>
+</head>
+<body>
+<main>
+  <canvas id="scene" tabindex="0" aria-label="3D view of generated terrain"></canvas>
+  <p class="nogl" hidden>This browser can't draw 3D (no WebGL 2), so the terrain can't be shown.</p>
+  <output id="stats" class="stats"></output>
+  <p id="help" class="help">Drag to orbit, scroll to zoom. "Field correction" blends the real Crooked Run, VA survey data (USGS GNIS + OpenStreetMap rail bridge) into the generated terrain near the origin.</p>
+  <form class="bar" id="bar" onsubmit="return false">
+    <a class="home" href="https://avioweave.github.io/" title="AvioWeave: all libraries and apps"><img src="brand/avioweave-icon-rounded.svg" width="22" height="22" alt="AvioWeave"></a>
+    <strong class="title"><a href="https://github.com/avioweave/terrain#readme" title="How to use it">AvioWeave Terrain</a></strong>
+    <label>Seed <input type="range" id="seed" min="0" max="20" step="1" value="3"></label>
+    <label>Relief <input type="range" id="amplitude" min="5" max="80" step="1" value="35"></label>
+    <label>Ridges <input type="range" id="ridge" min="0" max="1" step="0.05" value="0.3"></label>
+    <label class="chk"><input type="checkbox" id="river" checked> River</label>
+    <label class="chk"><input type="checkbox" id="corrections"> Field correction (Crooked Run)</label>
+    <label>LOD wireframe <input type="checkbox" id="lodWire"></label>
+    <button type="button" id="regen">Regenerate</button>
+  </form>
+</main>
+<script type="module" src="demo.js"></script>
+</body>
+</html>

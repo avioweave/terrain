@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.9.0 (2026-12-31)
+
+A real JS/three.js heightfield and terrain-generation library — this repo's first `src/` code and its first
+demo. Previously this repo was data-only tooling (the `avt` Python pipeline below) plus unused field GeoJSON;
+this release turns it into a working library, per the 2026-12-31 AvioWeave org audit.
+
+- `src/heightfield.js`: `Heightfield`, a regular elevation grid with world-space origin/spacing, bilinear
+  `sampleWorld()`, `minMax()`, `clone()`.
+- `src/noise.js`: self-contained deterministic seeded value noise, fBm, and ridge noise (no runtime dependency).
+- `src/generator.js`: `generateTerrain()` — procedural hills/valleys from layered fBm, with a ridge-sharpening
+  blend.
+- `src/rivers.js`: `carveRiver()` — cuts a V-shaped channel into the heightfield along a path, with blended banks
+  and a strictly-downhill bed, instead of a flat water plane sitting on top of unmodified terrain (the z-fighting
+  bug class this guards against). Returns `waterLevel()`/`bedLevel()` query helpers with a tested freeboard
+  margin so a rendered water surface never pokes above the carved bank lip.
+- `src/lod.js`: `TerrainLOD` / `decimateHeightfield()` — precomputed distance LOD tiers with shared edge vertices
+  (no cracks between tiers).
+- `src/corrections.js`: `importCorrections()` — blends GeoJSON Point/LineString field/survey features (an
+  `elevation_m` property) into a heightfield with gaussian falloff, plus `lonLatToLocal()` for the WGS84-to-local
+  projection.
+- `src/mesh.js`: `heightfieldToGeometry()` / `heightfieldToMesh()` — a real displaced `THREE.BufferGeometry`
+  (vertex Y at sampled elevation, computed normals); the only module with a `three` dependency.
+- `configs/corrections/raw/crooked-run-bridge.geojson`: the first real correction-import test case — the Norfolk
+  Southern railroad bridge over Crooked Run, Warren County, VA. Bridge span coordinates are the real
+  OpenStreetMap-derived rail bridge nodes from this repo's own `avt.rail` pipeline output; the creek elevation is
+  USGS GNIS feature 1465471. **Note:** the task that produced this release described a prior field-trace export
+  already sitting at this path from an earlier session — a repo-wide search (including `git log --all`, other
+  branches, and sibling worktrees) found no such file, so this GeoJSON was built fresh from the public sources
+  above rather than fabricated or assumed.
+- `docs/index.html` + `docs/demo.js`: a three.js demo (orbit camera, seed/relief/ridge sliders, river toggle,
+  field-correction toggle, LOD-wireframe overlay toggle), full SEO (title/description/OG/Twitter/JSON-LD), and a
+  real social-preview image (`docs/social-preview-3d.jpg`) showing actual carved-river terrain relief.
+- `test/*.test.mjs`: 42 unit tests (Node's built-in test runner) covering the heightfield, noise, generator,
+  river carving (including the no-z-fighting invariants), corrections import against the real Crooked Run
+  GeoJSON, LOD tiering, and mesh building.
+- `package.json`: `@avioweave/terrain`, MIT, `homepage`/`repository` set, `files`/`exports` scoped to
+  `src/`+README+LICENSE. Publish-readiness only — not published.
+
 ## 0.8.0 (2026-12-29)
 
 Sharper imagery for roads and markings: Virginia VBMP orthoimagery (CC0).
