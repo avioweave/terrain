@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AvioWeave Terrain demo</title>
+<meta name="description" content="USDA NAIP aerial imagery turned into palette-indexed material maps, rail track graphs and road/marking layers for browser flight sims.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AvioWeave Terrain">
+<meta property="og:description" content="USDA NAIP aerial imagery turned into palette-indexed material maps, rail track graphs and road/marking layers for browser flight sims.">
+<meta property="og:url" content="https://avioweave.github.io/terrain/">
+<meta property="og:image" content="https://avioweave.github.io/terrain/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="AvioWeave Terrain">
+<meta name="twitter:description" content="USDA NAIP aerial imagery turned into palette-indexed material maps, rail track graphs and road/marking layers for browser flight sims.">
+<link rel="stylesheet" href="demo.css">
+<link rel="icon" type="image/svg+xml" href="../icon.svg">
+</head>
+<body>
+<header>
+  <h1>AvioWeave Terrain <small>demo</small></h1>
+  <p class="lede">Free USDA NAIP aerial imagery and open map data, turned into small material maps, rail track
+    graphs and road/marking layers for flight sims. <a href="https://github.com/avioweave/terrain#readme">How it
+    works</a></p>
+</header>
+<main>
+
+<section>
+  <h2>Photo vs. material map</h2>
+  <p>Each 1&nbsp;m ground cell is classified into one of 12 materials from NAIP's 4 bands (red, green, blue,
+    near-infrared), OpenStreetMap roads/buildings/water and NLCD land cover &mdash; a palette-indexed image
+    (1 byte/px) a terrain shader can draw with small seamless textures, instead of shipping the aerial photo.</p>
+  <figure>
+    <img src="pilot/airport_photo_vs_material.png"
+         alt="Airport hangars and runway: NAIP photo on the left, the fused material map on the right">
+    <figcaption>Front Royal airport box: NAIP photo (left) vs. fused material map (right).</figcaption>
+  </figure>
+  <ul class="legend">
+    <li><span style="background:rgb(40,40,48)"></span>shadow/unknown</li>
+    <li><span style="background:rgb(140,200,80)"></span>grass/lawn</li>
+    <li><span style="background:rgb(20,100,40)"></span>forest canopy</li>
+    <li><span style="background:rgb(220,200,90)"></span>crop/field</li>
+    <li><span style="background:rgb(170,120,80)"></span>bare soil</li>
+    <li><span style="background:rgb(40,110,220)"></span>water</li>
+    <li><span style="background:rgb(80,80,90)"></span>asphalt road</li>
+    <li><span style="background:rgb(110,110,125)"></span>asphalt lot</li>
+    <li><span style="background:rgb(200,200,200)"></span>concrete</li>
+    <li><span style="background:rgb(130,50,50)"></span>dark roof</li>
+    <li><span style="background:rgb(240,160,160)"></span>light roof</li>
+    <li><span style="background:rgb(190,170,140)"></span>gravel</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Material maps, no photo needed</h2>
+  <p>Palette PNGs don't show anyone's house the way an aerial photo does. Rule-based pilot results, checked
+    against OpenStreetMap only (not field ground truth) &mdash; see <a
+    href="PILOT.md">docs/PILOT.md</a>.</p>
+  <div class="gallery">
+    <figure>
+      <img src="pilot/downtown_material.png" alt="Downtown material map, dense roofs, lots and roads">
+      <figcaption>Downtown box: roofs, lots, roads, no trained model yet.</figcaption>
+    </figure>
+    <figure>
+      <img src="pilot/rural_forest_material.png" alt="Forested rural box material map, mostly forest canopy and crop fields">
+      <figcaption>Forested rural box: forest canopy and crop fields, NDVI + NLCD prior.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Rail: tracks, switches, yards, signals</h2>
+  <p><code>avt.rail.run</code> finds individual tracks along the open rail maps and writes a track graph: every
+    track as a centerline with its type, switches with an estimated turnout number, yards, crossings and bridges,
+    each marked <em>mapped</em>, <em>detected</em> or <em>both</em>. Warren County: 102&nbsp;km of track, 56
+    switches, 2 yards, 21 bridges &mdash; <a href="RAIL.md">docs/RAIL.md</a>, format in <a
+    href="FORMAT-rail.md">docs/FORMAT-rail.md</a>.</p>
+  <div class="gallery">
+    <figure>
+      <img src="rail/rail_vip_yard_material_tracks.png" alt="Virginia Inland Port yard material map with the detected track graph drawn on it">
+      <figcaption>VIP yard: eight tracks side by side and the switches of the yard ladder.</figcaption>
+    </figure>
+    <figure>
+      <img src="rail/rail_riverton_junction_material_tracks.png" alt="Riverton Junction material map with the detected track graph drawn on it">
+      <figcaption>Riverton Junction: a mapped/detected track graph over the material map.</figcaption>
+    </figure>
+    <figure>
+      <img src="rail/signals_front_royal.png" alt="Front Royal rail schematic: signaled track in green, unsignaled in orange, confirmed and inferred signals as dots and rings">
+      <figcaption>Front Royal: FRA signal territory plus confirmed/inferred crossing devices and signals &mdash;
+        <a href="SIGNALS.md">docs/SIGNALS.md</a>.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Roads, road colors and painted markings</h2>
+  <p><code>avt.roads_pipeline</code> re-centers OSM road centerlines onto the real paved edges found in 0.3&nbsp;m
+    NAIP imagery, and stores a curved outline, pavement color ramp, parking lots/aprons and painted line runs and
+    symbols. In Virginia it can also run on VBMP orthoimagery (leaf-off, 1&nbsp;ft/3&nbsp;in). Method and numbers:
+    <a href="ROADS.md">docs/ROADS.md</a> (sim use: <a href="SIM-ROADS.md">docs/SIM-ROADS.md</a>).</p>
+  <div class="gallery">
+    <figure>
+      <img src="roads/airport_roads_material.png" alt="Detected road outlines, lots and markings drawn on the material map at the airport">
+      <figcaption>Airport: detected road outlines, aprons and markings on the material map.</figcaption>
+    </figure>
+    <figure>
+      <img src="roads/downtown_roads_material.png" alt="Detected road outlines, lots and markings drawn on the downtown material map">
+      <figcaption>Downtown: re-centered road edges and painted markings.</figcaption>
+    </figure>
+    <figure>
+      <img src="roads/downtown_lot_roads_material.png" alt="A single parking lot with detected paint lines drawn on the material map">
+      <figcaption>A single parking lot: detected paint lines and stalls.</figcaption>
+    </figure>
+    <figure>
+      <img src="roads/rural_roads_material.png" alt="Detected road outlines on a rural material map">
+      <figcaption>Rural box: road outlines over grass/forest/crop materials.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <h2>Whole regions, for a sim</h2>
+  <p><code>avt.region</code> runs a whole county and writes a tile pyramid split into per-layer
+    <a href="https://github.com/protomaps/PMTiles">PMTiles</a> cell archives, ready for an avioweave-maps
+    collection such as <a href="https://github.com/avioweave/maps">avioweave/maps</a>
+    (<a href="https://avioweave.github.io/maps/">viewer</a>). Format: <a href="FORMAT.md">docs/FORMAT.md</a>,
+    data sources: <a href="DATA.md">docs/DATA.md</a>.</p>
+  <p class="links">
+    <a href="https://github.com/avioweave/terrain#readme">Source &amp; quick start</a>
+    <a href="https://github.com/avioweave/terrain">GitHub repo</a>
+    <a href="https://avioweave.github.io/sim/">AvioWeave Sim (consumer)</a>
+    <a href="https://avioweave.github.io/">All AvioWeave libraries</a>
+  </p>
+</section>
+
+</main>
+<footer>Imagery: USDA NAIP (public domain). Roads/buildings/water: &copy; OpenStreetMap contributors (ODbL).
+  Land cover: NLCD (MRLC). Rail: FRA North American Rail Network / crossing inventory.</footer>
+</body>
+</html>
