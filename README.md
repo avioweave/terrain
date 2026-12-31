@@ -49,6 +49,8 @@ library — the piece the material-map pipeline above doesn't cover: actual mesh
   OpenStreetMap-derived rail bridge nodes from this repo's own `avt.rail` pipeline, and the creek elevation is
   [USGS GNIS feature 1465471](https://geo.mytopo.com/feature/virginia/warren/stream/1465471/crooked-run). (No prior
   field-trace export of this data was found in this repo at the time this library was built — see `CHANGELOG.md`.)
+  The live demo fetches its own copy at `docs/corrections/crooked-run-bridge.geojson` (GitHub Pages only serves
+  `docs/`, so the canonical source copy under `configs/corrections/raw/` isn't reachable from the browser build).
 - **`heightfieldToGeometry()` / `heightfieldToMesh()`** — builds a real displaced `THREE.BufferGeometry` (vertex Y
   actually at its sampled elevation, with computed normals), not a flat plane with a height texture.
 

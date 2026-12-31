@@ -89,7 +89,7 @@ function buildScene() {
   }
 
   if (wantCorrections) {
-    fetch('../configs/corrections/raw/crooked-run-bridge.geojson')
+    fetch('corrections/crooked-run-bridge.geojson')
       .then((r) => r.json())
       .then((geojson) => {
         // The source GeoJSON carries real absolute elevations (USGS GNIS,

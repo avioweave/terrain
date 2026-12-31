@@ -1,0 +1,57 @@
+{
+  "type": "FeatureCollection",
+  "name": "crooked-run-railroad-bridge",
+  "description": "Real-world sourced correction test case for the terrain correction-import API: the Norfolk Southern railroad bridge over Crooked Run, Warren County, Virginia, near Front Royal. Bridge span endpoints are the actual OpenStreetMap-derived bridge_start/bridge_end rail nodes from this AvioWeave org's own rail-graph pipeline (avioweave-terrain's avt.rail module, Warren County region, built from OpenStreetMap + FRA North American Rail Network data). The creek elevation is USGS GNIS feature 1465471 (Crooked Run, Warren County, VA).",
+  "sources": [
+    {
+      "name": "OpenStreetMap railway ways and nodes (Overpass)",
+      "role": "bridge span endpoints (bridge_start/bridge_end), as detected by avt.rail.run over Warren County, VA",
+      "license": "ODbL-1.0",
+      "credit": "(c) OpenStreetMap contributors",
+      "link": "https://www.openstreetmap.org/copyright"
+    },
+    {
+      "name": "USGS Geographic Names Information System (GNIS)",
+      "role": "Crooked Run named-feature elevation (feature id 1465471)",
+      "license": "Public domain (US government work)",
+      "link": "https://www.usgs.gov/tools/geographic-names-information-system-gnis"
+    }
+  ],
+  "note": "This is the first real test case for importCorrections(): the creek bed sits well below the bridge deck, so importing this file over procedurally-generated terrain should pull the ground down toward the real creek elevation at the Point feature and raise/hold the deck profile along the LineString feature, without the two colliding.",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "crooked-run-creek-bed",
+        "kind": "note",
+        "name": "Crooked Run",
+        "elevation_m": 139.9,
+        "elevation_source": "USGS GNIS 1465471 (458.4 ft / 139.72 m), lidar-adjusted estimate for the active channel bed a few meters below the named-feature point",
+        "radius_m": 10
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-78.1822222, 38.956499]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "crooked-run-ns-rail-bridge",
+        "kind": "bridge",
+        "name": "Norfolk Southern rail bridge over Crooked Run",
+        "elevation_m": 144.6,
+        "elevation_source": "Estimated deck elevation: creek bed (139.72 m, USGS GNIS) + ~4.9 m clearance typical of a short single-track girder bridge in this corridor; not a surveyed deck elevation",
+        "radius_m": 6,
+        "confidence": 0.5
+      },
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [-78.185167, 38.9563369],
+          [-78.1848968, 38.9568624]
+        ]
+      }
+    }
+  ]
+}
